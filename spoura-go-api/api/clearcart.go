@@ -77,9 +77,10 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	defer db.Close()
 
 	w.Header().Set("Content-Type", "text/plain")
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Order logged and cart cleared."))
 }

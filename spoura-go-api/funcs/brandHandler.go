@@ -6,7 +6,7 @@ import (
 )
 
 func GetProducts(db *sql.DB, urlSlug string) ([]types.Product, error) {
-	rows, err := db.Query("SELECT * FROM Product WHERE brand = ?", urlSlug)
+	rows, err := db.Query("SELECT imgurl, name, price, urlslug, brand, collection, type FROM Product WHERE brand = ?", urlSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -19,7 +19,7 @@ func GetProducts(db *sql.DB, urlSlug string) ([]types.Product, error) {
 			&product.ImgURL, &product.Name,
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
-			&product.Type, &product.Description); row_error != nil {
+			&product.Type); row_error != nil {
 			return nil, row_error
 		}
 		products = append(products, product)

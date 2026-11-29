@@ -4,24 +4,47 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"sync"
+	"time"
 
 	_ "github.com/lib/pq"
 )
 
-var db *sql.DB
+var (
+	once sync.Once
+	pool *sql.DB
+)
 
+// InitDB returns the process-wide connection pool.
+//
+// It used to call sql.Open on every request and the handlers closed it again, so each
+// request paid for a fresh connection (including the TLS handshake to Turso) and no
+// connection was ever reused between invocations of a warm function.
 func InitDB() *sql.DB {
-	// Construct connection string from environment variables
-	url := os.Getenv("TURSO_DATABASE_URL") + os.Getenv("TURSO_AUTH_TOKEN")
-	db, err := sql.Open("libsql", url)
-	if err != nil {
-		log.Fatal()
-	}
-	return db
+	once.Do(func() {
+		// Construct connection string from environment variables
+		url := os.Getenv("TURSO_DATABASE_URL") + os.Getenv("TURSO_AUTH_TOKEN")
+
+		database, err := sql.Open("libsql", url)
+		if err != nil {
+			log.Fatalf("open libsql: %v", err)
+		}
+
+		// Vercel runs each function instance single-digit concurrency in practice, and
+		// the brand handler fans out to three queries at once.
+		database.SetMaxOpenConns(8)
+		database.SetMaxIdleConns(8)
+		database.SetConnMaxIdleTime(5 * time.Minute)
+		database.SetConnMaxLifetime(30 * time.Minute)
+
+		pool = database
+	})
+
+	return pool
 }
 
 func GetDB() *sql.DB {
-	return db
+	return pool
 }
 
 // CREATE TABLE "User" (
@@ -64,7 +87,7 @@ func GetDB() *sql.DB {
 //     description VARCHAR(255),
 //     brand VARCHAR(255) REFERENCES "Brand"(urlslug),
 //     collection VARCHAR(255) REFERENCES "Collection"(urlslug),
-// 	   type CHAR(1) CHECK (type IN ('m', 'w', 'k'))
+//	   type CHAR(1) CHECK (type IN ('m', 'w', 'k'))
 // );
 
 // CREATE TABLE "Review" (

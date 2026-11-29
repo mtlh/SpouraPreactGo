@@ -80,7 +80,6 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 
 func OrderHandler(w http.ResponseWriter, r *http.Request, session string) {
 	db := db.InitDB()
-	defer db.Close()
 
 	rows, err := db.Query("SELECT User.id FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", session)
 	if err != nil {
@@ -114,6 +113,8 @@ func OrderHandler(w http.ResponseWriter, r *http.Request, session string) {
 		orders = append(orders, order)
 	}
 
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(orders)
 }
@@ -127,7 +128,6 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 
 	// Get linked user from session and update email/password
 	db := db.InitDB()
-	defer db.Close()
 
 	rows, err := db.Query("SELECT User.id FROM User WHERE email = ?", email)
 	if err != nil {
@@ -176,6 +176,8 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 
 	db.Exec("UPDATE User SET email = ?, nickname = ?, password = ? WHERE id = ?", email, nickname, newPass, user.ID)
 
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Signed up."))
 }
@@ -189,7 +191,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
 	var user types.User
 	for rows.Next() {
@@ -209,6 +210,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 	// Update session with user id
 	db.Exec("UPDATE Session SET userid = ? WHERE key = ?", user.ID, session)
 
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Logged in."))
 }
@@ -217,7 +220,8 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request, session string) {
 	// Check password and email
 	db := db.InitDB()
 	db.Exec("UPDATE Session SET userid = ? WHERE key = ?", nil, session)
-	defer db.Close()
+
+	funcs.SetPrivateNoStore(w)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Logged out."))

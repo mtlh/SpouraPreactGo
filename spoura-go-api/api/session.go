@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"spoura/db"
 	"spoura/funcs"
@@ -35,7 +34,6 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusOK)
 		return
 	}
-	log.Print(keyString)
 
 	db := db.InitDB()
 	rows, err := db.Query("SELECT User.id, User.email, User.nickname, User.cart, User.favourites FROM User JOIN Session ON Session.userid = User.id WHERE Session.key = ?", keyString)
@@ -44,7 +42,6 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
 	var user types.User
 	var cartJSON, favouritesJSON string
@@ -59,35 +56,18 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 		json.Unmarshal([]byte(favouritesJSON), &user.Favourites)
 	}
 
-	log.Print(user.ID, *user.Email, user.Nickname)
-
 	if err := rows.Err(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	rows, err = db.Query("SELECT urlslug, name FROM Product")
+	if user.Email == nil {
+		http.Error(w, "Session not found", http.StatusUnauthorized)
+		return
+	}
+
+	autocompleteProducts, err := getAutocompleteProducts()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	defer rows.Close()
-
-	var autcompleteProducts []types.ProductAutocomplete
-	for rows.Next() {
-		var product types.Product
-		if err := rows.Scan(
-			&product.URLSlug, &product.Name); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		autcompleteProducts = append(autcompleteProducts, types.ProductAutocomplete{
-			URLSlug: product.URLSlug,
-			Name:    product.Name,
-		})
-	}
-
-	if err := rows.Err(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -97,10 +77,9 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 		"Nickname":     user.Nickname,
 		"Cart":         user.Cart,
 		"Favourites":   user.Favourites,
-		"Autocomplete": autcompleteProducts,
+		"Autocomplete": autocompleteProducts,
 	}
 	userMap["Email"] = *user.Email
-	log.Print(userMap)
 
 	jsonData, err := json.Marshal(userMap)
 	if err != nil {
@@ -109,6 +88,8 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }
