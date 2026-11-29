@@ -4,10 +4,13 @@ go 1.26.11
 
 require (
 	github.com/lib/pq v1.12.3
-	github.com/stripe/stripe-go/v82 v82.5.1
+	github.com/stripe/stripe-go/v87 v87.2.0
 )
 
-require github.com/coder/websocket v1.8.15 // indirect
+require (
+	github.com/coder/websocket v1.8.15 // indirect
+	github.com/shopspring/decimal v1.6.0 // indirect
+)
 
 require (
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
