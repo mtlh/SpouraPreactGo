@@ -4,6 +4,11 @@ const SESSION_COOKIE = "spoura_session";
 // 7 days, matching a typical low-risk storefront session.
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
+type SessionLookup =
+    | { status: "ok"; body: string }
+    | { status: "invalid" }
+    | { status: "error" };
+
 async function Auth() {
     const currentCookieVal = getCookiesWithValue(SESSION_COOKIE);
 
@@ -13,12 +18,18 @@ async function Auth() {
             return null;
         }
         setSessionCookie(session);
-        return await GetSession(session);
+        return await loadSession(session);
     }
 
-    const user = await GetSession(currentCookieVal);
-    if (user != null) {
-        return user;
+    const lookup = await GetSession(currentCookieVal);
+    if (lookup.status === "ok") {
+        return lookup.body;
+    }
+
+    if (lookup.status === "error") {
+        // Keep the cookie: the server was unreachable, so the key may still be
+        // valid. Discarding it here would also lose the server-side cart.
+        return null;
     }
 
     // The stored key is no longer valid (expired, rotated or forged). Replace
@@ -28,7 +39,12 @@ async function Auth() {
         return null;
     }
     setSessionCookie(session);
-    return await GetSession(session);
+    return await loadSession(session);
+}
+
+async function loadSession(key: string) {
+    const lookup = await GetSession(key);
+    return lookup.status === "ok" ? lookup.body : null;
 }
 
 export async function AuthWrapper() {
@@ -59,16 +75,19 @@ async function NewSession() {
     }
 }
 
-async function GetSession(cookieVal: string) {
+async function GetSession(cookieVal: string): Promise<SessionLookup> {
     try {
         const response = await fetch(API_ENDPOINTS.session.get(cookieVal));
-        if (!response.ok) {
-            throw new Error('Network response was not ok');
+        if (response.status === 401) {
+            return { status: "invalid" };
         }
-        return await response.text();
+        if (!response.ok) {
+            return { status: "error" };
+        }
+        return { status: "ok", body: await response.text() };
     } catch (error) {
         console.error('There was a problem with the fetch operation:', error.message);
-        return null;
+        return { status: "error" };
     }
 }
 
