@@ -1,4 +1,4 @@
-package api
+package funcs
 
 import (
 	"sync"
@@ -11,6 +11,9 @@ import (
 // The product catalogue changes rarely, but the session endpoint runs on every page load
 // and used to read every product row just to power the header's search box. Cache the
 // list in the warm function instance for a few minutes.
+//
+// This lives in funcs rather than api: Vercel treats every api/*.go file as a serverless
+// function entrypoint, so a source file there without an exported handler fails the build.
 const autocompleteTTL = 5 * time.Minute
 
 var (
@@ -19,7 +22,7 @@ var (
 	autocompleteValue []types.ProductAutocomplete
 )
 
-func getAutocompleteProducts() ([]types.ProductAutocomplete, error) {
+func GetAutocompleteProducts() ([]types.ProductAutocomplete, error) {
 	autocompleteMu.RLock()
 	cached := autocompleteValue
 	fetchedAt := autocompleteAt

@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"os"
 	"spoura/db"
@@ -24,7 +23,6 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Print(keyString)
 	if keyString[len(keyString)-1] != '=' {
 		keyString += "="
 	}

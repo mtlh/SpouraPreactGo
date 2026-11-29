@@ -21,7 +21,7 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(r.URL.Path, "/")
 	keyString := strings.Join(parts[3:], "/")
 
-	if len(parts) < 3 {
+	if len(parts) < 3 || keyString == "" {
 		http.Error(w, "Key not found in URL -> follow /api/session/key", http.StatusBadRequest)
 		return
 	}
@@ -31,7 +31,7 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	keyString, err := funcs.DecryptWithPrivateKey(keyString)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusOK)
+		http.Error(w, "Invalid session", http.StatusUnauthorized)
 		return
 	}
 
@@ -66,7 +66,7 @@ func SessionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	autocompleteProducts, err := getAutocompleteProducts()
+	autocompleteProducts, err := funcs.GetAutocompleteProducts()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

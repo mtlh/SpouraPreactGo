@@ -62,7 +62,7 @@ func TypeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
-	funcs.SetPublicCache(w, 300)
+	funcs.SetPublicCache(w, 60)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)

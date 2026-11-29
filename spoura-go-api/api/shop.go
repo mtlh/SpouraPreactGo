@@ -40,12 +40,14 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 		args = append(args, typeString)
 	}
 
-	order := ""
+	// Stable default ordering: OFFSET pagination needs a deterministic row order, and
+	// urlslug doubles as a tiebreaker for equal prices.
+	order := " ORDER BY urlslug"
 	switch r.URL.Query().Get("sort") {
 	case "lowHigh":
-		order = " ORDER BY price ASC"
+		order = " ORDER BY price ASC, urlslug"
 	case "highLow":
-		order = " ORDER BY price DESC"
+		order = " ORDER BY price DESC, urlslug"
 	}
 
 	page := 1

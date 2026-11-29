@@ -15,7 +15,6 @@ import (
 
 // Process session key if given, return user object
 func UserHandler(w http.ResponseWriter, r *http.Request) {
-	log.Print("UserHandler")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "POST")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
@@ -53,7 +52,6 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusOK)
 		return
 	}
-	log.Print(session)
 
 	if email == "" || password == "" {
 		http.Error(w, "Email or password not given", http.StatusBadRequest)
@@ -168,7 +166,6 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	log.Print(user.ID)
 	// log.Print(email)
 	// log.Print(newPass)
 
@@ -205,7 +202,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 		return
 	}
 
-	log.Print(user.ID)
 
 	// Update session with user id
 	db.Exec("UPDATE Session SET userid = ? WHERE key = ?", user.ID, session)
