@@ -211,9 +211,11 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 		return
 	}
 	if emailExists {
-		// Keep the message generic so the endpoint cannot be used to confirm
-		// whether an email address is registered.
-		http.Error(w, "Unable to create account.", http.StatusConflict)
+		// Do not reveal whether an address is registered: reply exactly as we
+		// would for a new address without touching the existing account. The
+		// real owner can still log in with their current password.
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Signed up."))
 		return
 	}
 
