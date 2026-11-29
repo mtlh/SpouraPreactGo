@@ -25,10 +25,27 @@
 				color: #1f2937;
 				background: #fff;
 			}
+			/*
+				A fixed, self-contained first paint. Because it is fixed it never moves,
+				so removing it after the app has painted cannot cause a layout shift.
+				The animation is a safety net so a failed bundle can never trap the page.
+			*/
+			#boot {
+				position: fixed;
+				inset: 0;
+				z-index: 60;
+				display: flex;
+				flex-direction: column;
+				background: #fff;
+				overflow: hidden;
+				pointer-events: none;
+				animation: boot-safety 0.2s ease 5s forwards;
+			}
+			@keyframes boot-safety {
+				to { opacity: 0; visibility: hidden; }
+			}
 			#boot-header {
-				position: sticky;
-				top: 0;
-				z-index: 50;
+				flex: none;
 				height: 64px;
 				display: flex;
 				align-items: center;
@@ -49,15 +66,14 @@
 			}
 			#boot-hero {
 				position: relative;
-				min-height: calc(100vh - 64px);
-				min-height: calc(100svh - 64px);
+				flex: 1;
 				display: flex;
 				align-items: center;
 				justify-content: center;
 				overflow: hidden;
 				background: #111827;
 			}
-			#boot-hero > img {
+			#boot-hero img {
 				position: absolute;
 				inset: 0;
 				width: 100%;
@@ -98,32 +114,35 @@
 		</style>
 	</head>
 	<body>
-		<div id="app">
-			<!--
-				Static above-the-fold shell: paints immediately and gives the LCP image a
-				high-priority request before any JavaScript is parsed. The app replaces it
-				on the first render.
-			-->
-			<div id="boot">
-				<header id="boot-header"><a href="/">SPOURA</a></header>
-				<section id="boot-hero">
-					<img
-						src="/src/assets/home_banner.jpg"
-						alt=""
-						width="1920"
-						height="1280"
-						fetchpriority="high"
-						decoding="async"
-					/>
-					<div id="boot-hero-card">
-						<div>
-							<h1>Welcome to <strong>SPOURA</strong></h1>
-							<p>Selling the best shoes by the biggest brands since 2013.</p>
-						</div>
+		<!--
+			Static above-the-fold shell: paints immediately and gives the LCP image a
+			high-priority request before any JavaScript is parsed. It is a fixed overlay
+			(see the styles above), so the app can render underneath it and the hand-off
+			never moves anything. index.tsx removes it once the matched route has content.
+			aria-hidden: the app owns the real content. It mirrors the hero in
+			src/pages/Home/index.tsx; update both together.
+		-->
+		<div id="boot" aria-hidden="true">
+			<header id="boot-header"><a href="/" tabindex="-1">SPOURA</a></header>
+			<section id="boot-hero">
+				<img
+					src="/src/assets/home_banner.jpg"
+					alt=""
+					width="1920"
+					height="1280"
+					fetchpriority="high"
+					decoding="async"
+				/>
+				<div id="boot-hero-card">
+					<div>
+						<h1>Welcome to <strong>SPOURA</strong></h1>
+						<p>Selling the best shoes by the biggest brands since 2013.</p>
 					</div>
-				</section>
-			</div>
+				</div>
+			</section>
 		</div>
+
+		<div id="app"></div>
 		<script type="module" src="/src/index.tsx"></script>
 	</body>
 </html>

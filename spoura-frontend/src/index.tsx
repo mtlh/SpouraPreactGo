@@ -89,8 +89,33 @@ export function App() {
 }
 
 const root = document.getElementById('app')!;
-
-// Drop the static shell from index.html in the same task as the first render, so the
-// hand-off is a single frame instead of a flash of placeholder content.
-root.replaceChildren();
 render(<App />, root);
+
+/*
+ * The static shell in index.html is a fixed overlay, so the app paints underneath it
+ * without any layout shift. It is only removed once the matched route has actually
+ * rendered: on a direct hit to a lazy route (e.g. /shop) nothing is on screen until its
+ * chunk arrives, and dropping the shell earlier would leave a blank main element.
+ */
+const boot = document.getElementById('boot');
+if (boot) {
+	const removeBoot = () => {
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => boot.remove());
+		});
+	};
+	const routeHasContent = () => (root.querySelector('main')?.childElementCount ?? 0) > 0;
+
+	if (routeHasContent()) {
+		removeBoot();
+	} else {
+		const observer = new MutationObserver(() => {
+			if (!routeHasContent()) return;
+			observer.disconnect();
+			removeBoot();
+		});
+		observer.observe(root, { childList: true, subtree: true });
+		// The shell also fades itself out via CSS after 5s as a safety net.
+		window.setTimeout(() => observer.disconnect(), 5000);
+	}
+}
