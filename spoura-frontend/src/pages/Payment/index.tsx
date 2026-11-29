@@ -46,7 +46,19 @@ export function Payment () {
                 const url = `${API_ENDPOINTS.clearCart(session)}?payment_intent=${encodeURIComponent(paymentIntent)}`;
                 const response = await fetch(url);
                 if (!response.ok) {
-                    throw new Error(await response.text());
+                    const body = await response.text();
+                    if (response.status === 409) {
+                        // The order was already recorded for this intent (for
+                        // example after a refresh in a new tab). Treat it as
+                        // success rather than reporting a false failure.
+                        sessionStorage.setItem(guardKey, "done");
+                        if (!cancelled) {
+                            window.history.replaceState({}, "", "/payment");
+                            setState("done");
+                        }
+                        return;
+                    }
+                    throw new Error(body);
                 }
                 sessionStorage.setItem(guardKey, "done");
                 if (!cancelled) {

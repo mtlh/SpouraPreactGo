@@ -17,6 +17,10 @@ const (
 
 var errInvalidCartItem = errors.New("invalid cart item")
 
+// maxSubtotal keeps the pence conversion inside int64. Prices are realistic,
+// but a malformed cart must not be able to overflow the accumulated total.
+const maxSubtotal = float64(1<<63-1) / 100
+
 // calculateCartTotals derives the authoritative cart totals from the stored
 // cart. Prices always come from the product rows written by CartHandler, never
 // from the client, and quantities are re-validated here so a malformed cart
@@ -40,12 +44,20 @@ func calculateCartTotals(cart []types.CartItem) (subtotal float64, amountPence i
 
 	// Round to whole pence so floating point drift cannot change the charge.
 	subtotal = math.Round(subtotal*100) / 100
+	if math.IsNaN(subtotal) || math.IsInf(subtotal, 0) || subtotal > maxSubtotal {
+		return 0, 0, 0, errInvalidCartItem
+	}
 
 	shipping := 0.0
 	if subtotal > 0 && subtotal <= freeShippingThreshold {
 		shipping = shippingFee
 	}
 
-	amountPence = int64(math.Round((subtotal + shipping) * 100))
+	total := subtotal + shipping
+	if math.IsInf(total, 0) || total > maxSubtotal {
+		return 0, 0, 0, errInvalidCartItem
+	}
+
+	amountPence = int64(math.Round(total * 100))
 	return subtotal, amountPence, itemCount, nil
 }

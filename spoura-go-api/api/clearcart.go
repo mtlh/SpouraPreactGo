@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"spoura/db"
 	"spoura/funcs"
 	"spoura/types"
@@ -14,6 +15,9 @@ import (
 	"github.com/stripe/stripe-go/v78/paymentintent"
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
 )
+
+// Stripe PaymentIntent IDs use the pi_ prefix followed by base62 characters.
+var paymentIntentIDPattern = regexp.MustCompile(`^pi_[A-Za-z0-9]{1,64}$`)
 
 // Process session key if given, return user object
 
@@ -42,6 +46,10 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	paymentIntentID := strings.TrimSpace(r.URL.Query().Get("payment_intent"))
 	if paymentIntentID == "" {
 		http.Error(w, "Payment confirmation required.", http.StatusPaymentRequired)
+		return
+	}
+	if !paymentIntentIDPattern.MatchString(paymentIntentID) {
+		http.Error(w, "Invalid payment intent.", http.StatusBadRequest)
 		return
 	}
 
@@ -108,7 +116,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 
 	if intent.Status != "succeeded" ||
 		intent.Currency != stripe.CurrencyGBP ||
-		intent.Amount != expectedPence {
+		intent.AmountReceived != expectedPence {
 		http.Error(w, "Payment has not been completed.", http.StatusPaymentRequired)
 		return
 	}
@@ -118,26 +126,52 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Pre-check the legacy metadata marker, but do not rely on it: two
+	// concurrent requests can both read it before either write lands.
 	if intent.Metadata["consumed"] == "true" {
 		http.Error(w, "Payment has already been used.", http.StatusConflict)
 		return
 	}
 
-	// Mark the intent before writing orders so a successful intent cannot be
-	// replayed to log a second order.
-	if _, err := paymentintent.Update(intent.ID, &stripe.PaymentIntentParams{
-		Metadata: map[string]string{
-			"session":  intent.Metadata["session"],
-			"consumed": "true",
-		},
-	}); err != nil {
-		log.Print("clearcart: stripe update failed:", err)
-		http.Error(w, "Unable to record payment.", http.StatusBadGateway)
+	// The unique primary key on ConsumedIntent is the atomic gate. It is
+	// written in the same transaction as the order rows, so exactly one of two
+	// concurrent requests can consume a PaymentIntent.
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS ConsumedIntent (
+		intentid VARCHAR(64) PRIMARY KEY,
+		consumed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	)`); err != nil {
+		log.Print("clearcart: consumed intent table setup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		log.Print("clearcart: transaction begin failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec("INSERT OR IGNORE INTO ConsumedIntent (intentid) VALUES (?)", intent.ID)
+	if err != nil {
+		log.Print("clearcart: consumed intent insert failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	inserted, err := result.RowsAffected()
+	if err != nil {
+		log.Print("clearcart: consumed intent rows affected failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	if inserted == 0 {
+		http.Error(w, "Payment has already been used.", http.StatusConflict)
 		return
 	}
 
 	for _, item := range cart {
-		if _, err := db.Exec("INSERT INTO `Order` (userid, producturlslug, quantity, size, date) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", userID, item.URLslug, item.Quantity, item.Size); err != nil {
+		if _, err := tx.Exec("INSERT INTO `Order` (userid, producturlslug, quantity, size, date) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", userID, item.URLslug, item.Quantity, item.Size); err != nil {
 			log.Print("clearcart: order insert failed:", err)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
@@ -145,11 +179,18 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// cart is a JSON array, so it must be reset to an empty array and not an object.
-	if _, err = db.Exec("UPDATE User SET cart = '[]' WHERE id = ?", userID); err != nil {
+	if _, err := tx.Exec("UPDATE User SET cart = '[]' WHERE id = ?", userID); err != nil {
 		log.Print("clearcart: cart reset failed:", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+
+	if err := tx.Commit(); err != nil {
+		log.Print("clearcart: transaction commit failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/plain")
 	funcs.SetPrivateNoStore(w)
 
