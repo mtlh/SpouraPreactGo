@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { UserProp } from "../../components/types";
 import { TargetedEvent } from "preact/compat";
 import { getCookiesWithValue } from "../../components/Auth";
+import { API_ENDPOINTS } from "../../utils/api";
 import brand from "../../assets/banner-right-image.png";
 
 export default function Profile({user, setuser}: UserProp) {
@@ -13,7 +14,7 @@ export default function Profile({user, setuser}: UserProp) {
   const [order, setOrder] = useState([]);
   if (user.Email && user.Email !== "null") {
     useEffect(() => {
-      fetch("https://spoura-go-api.vercel.app/api/user/order", (
+      fetch(API_ENDPOINTS.user.order, (
         {
           method: "POST",
           headers: {
@@ -46,7 +47,7 @@ export default function Profile({user, setuser}: UserProp) {
       return;
     }
     setIsLoading(true);
-    fetch("https://spoura-go-api.vercel.app/api/user/signup", {
+    fetch(API_ENDPOINTS.user.signup, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -77,7 +78,7 @@ export default function Profile({user, setuser}: UserProp) {
   const HandleLogin = (e: TargetedEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    fetch("https://spoura-go-api.vercel.app/api/user/login", {
+    fetch(API_ENDPOINTS.user.login, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -105,7 +106,7 @@ export default function Profile({user, setuser}: UserProp) {
 
   const HandleLogout = (e: TargetedEvent) => {
     e.preventDefault();
-    fetch("https://spoura-go-api.vercel.app/api/user/logout", {
+    fetch(API_ENDPOINTS.user.logout, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

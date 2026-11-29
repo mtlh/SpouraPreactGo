@@ -1,11 +1,12 @@
 import { useEffect } from "preact/hooks"
 import { getCookiesWithValue } from "../../components/Auth";
+import { API_ENDPOINTS } from "../../utils/api";
 
 export function Payment () {
     if (new URLSearchParams(window.location.search).get("redirect_status") == "succeeded") {
         useEffect(() => {
             const clearCart = async () => {
-                const result = await fetch("https://spoura-go-api.vercel.app/api/clearcart/" + encodeURIComponent(getCookiesWithValue("spoura_session")));
+                const result = await fetch(API_ENDPOINTS.clearCart(getCookiesWithValue("spoura_session")));
                 if (!result.ok) {
                     throw new Error('Network response was not ok');
                 } else {

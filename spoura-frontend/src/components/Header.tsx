@@ -1,6 +1,6 @@
 import './header.css'
 import { FavouriteToggle } from './FavouriteToggle';
-import { updateCart, updateFavourites } from '../pages/Product';
+import { updateCart, updateFavourites } from '../utils/user';
 import { useEffect, useState } from 'preact/hooks';
 import { RemoveFromCart } from './CartAction';
 import { LoadingSpinner } from './LoadingSpinner';

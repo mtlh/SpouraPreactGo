@@ -3,6 +3,7 @@ import { UserOnlyProp } from "../../components/types";
 import { PaymentElement, Elements, useStripe, useElements } from "@stripe/react-stripe-js";
 import {loadStripe} from '@stripe/stripe-js';
 import { getCookiesWithValue } from "../../components/Auth";
+import { API_ENDPOINTS } from "../../utils/api";
 
 const stripePromise = loadStripe('pk_test_51MLTm6IF7mOcWg9ksTJrtLiO1hxVrMOai2ZoLn6mEAvzh9OeqBHOm0UzUGlcI4VZw5rcSHUL946uFcdCvEyDBf2300HP4Z1V9F');
 
@@ -14,7 +15,7 @@ export function Checkout ({user}: UserOnlyProp) {
 
     useEffect(() => {
         const getOptions = async () => {
-            const result = await fetch("https://spoura-go-api.vercel.app/api/paymentintent/" + encodeURIComponent(getCookiesWithValue("spoura_session")));
+            const result = await fetch(API_ENDPOINTS.paymentIntent(getCookiesWithValue("spoura_session")));
             const json = await result.json();
             setClientSecret(json.clientSecret);
             setCartTotal(json.cartTotal);
