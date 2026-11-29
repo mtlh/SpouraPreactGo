@@ -1,4 +1,4 @@
-import allshoes from "../../assets/allshoes.webp";
+import { aboutHero, editorialBestSellers } from "../../utils/images";
 
 export function About() {
     return (
@@ -25,9 +25,14 @@ export function About() {
                     </div>
                     <div className="flex-1">
                         <img
-                            alt="Hero Thumbnail Shoes"
+                            alt="Collection of running shoes"
                             className="rounded-2xl shadow-2xl w-full max-w-md"
-                            src={allshoes}
+                            src={aboutHero.fallback}
+                            srcset={aboutHero.srcSet}
+                            sizes="(min-width: 1024px) 448px, 100vw"
+                            width={aboutHero.width}
+                            height={aboutHero.height}
+                            decoding="async"
                         />
                     </div>
                 </div>
@@ -39,9 +44,13 @@ export function About() {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                         <div>
                             <img
-                                alt="Story Thumbnail Shoes"
+                                alt="Sneakers on a shelf"
                                 className="rounded-2xl shadow-xl w-full"
-                                src="https://www.si.com/.image/t_share/MTY4MTk2MjczNTMwMDIxNzYx/image-placeholder-title.jpg"
+                                src={editorialBestSellers}
+                                width={800}
+                                height={450}
+                                loading="lazy"
+                                decoding="async"
                             />
                         </div>
                         <div>
@@ -216,6 +225,10 @@ export function About() {
                                     alt="Matthew Harvey Profile"
                                     className="w-48 h-48 rounded-full object-cover ring-4 ring-primary"
                                     src="https://avatars.githubusercontent.com/u/54061093?v=4"
+                                    width={192}
+                                    height={192}
+                                    loading="lazy"
+                                    decoding="async"
                                 />
                             </figure>
                             <div className="card-body items-center text-center">

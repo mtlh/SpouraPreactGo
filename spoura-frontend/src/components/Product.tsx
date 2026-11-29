@@ -1,4 +1,5 @@
 import { memo } from 'preact/compat';
+import { productImageAttrs } from '../utils/images';
 
 type ProductProps = {
     product: {
@@ -22,8 +23,7 @@ function ProductReusableComponent({ product }: ProductProps) {
                         <img
                             src={product.ImgURL}
                             alt={product.Name}
-                            loading="lazy"
-                            decoding="async"
+                            {...productImageAttrs}
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
 

@@ -68,6 +68,10 @@ export function Brand () {
                                     <img
                                         src={brandData.imgurl}
                                         alt={`${brandData.name} Logo`}
+                                        width={224}
+                                        height={224}
+                                        loading="eager"
+                                        decoding="async"
                                         className="relative w-40 h-40 md:w-56 md:h-56 object-contain rounded-2xl shadow-2xl bg-white p-6"
                                     />
                                 </div>
@@ -117,6 +121,10 @@ export function Brand () {
                                             <img
                                                 src={collection.imgURL}
                                                 alt={collection.name}
+                                                width={400}
+                                                height={192}
+                                                loading="lazy"
+                                                decoding="async"
                                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                                             />
                                         </figure>

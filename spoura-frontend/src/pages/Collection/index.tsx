@@ -71,6 +71,9 @@ export function Collection () {
                                     <img
                                         src={collectionData.imgURL}
                                         alt={collectionData.name}
+                                        width={288}
+                                        height={288}
+                                        decoding="async"
                                         className="relative w-56 h-56 md:w-72 md:h-72 object-cover rounded-2xl shadow-2xl border-4 border-white/30"
                                     />
                                 </div>

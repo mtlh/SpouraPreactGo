@@ -346,6 +346,10 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <img
                                 src={productData.ImgURL}
                                 alt={productData.Name}
+                                width={520}
+                                height={693}
+                                fetchpriority="high"
+                                decoding="async"
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             {/* Hover overlay */}
@@ -723,6 +727,9 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             ref={viewerImageRef}
                             src={productData.ImgURL}
                             alt={productData.Name}
+                            width={520}
+                            height={520}
+                            decoding="async"
                             className="max-w-full max-h-full select-none"
                             style={{
                                 transform: `scale(${viewerState.scale}) translate(${viewerState.positionX / viewerState.scale}px, ${viewerState.positionY / viewerState.scale}px)`,

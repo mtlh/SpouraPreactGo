@@ -64,7 +64,7 @@ export function Cart ({user, setuser}: UserProp) {
                                 {/* Product Info */}
                                 <div class="col-span-1 md:col-span-5 flex gap-4 items-center">
                                     <a href={`/product/${product.urlslug}`} data-sveltekit-reload class="shrink-0">
-                                        <img src={product.imgurl} alt={product.name} class="w-24 h-24 object-cover rounded-lg shadow-md hover:shadow-lg transition-shadow" />
+                                        <img src={product.imgurl} alt={product.name} width={96} height={96} loading="lazy" decoding="async" class="w-24 h-24 object-cover rounded-lg shadow-md hover:shadow-lg transition-shadow" />
                                     </a>
                                     <div>
                                         <a href={`/product/${product.urlslug}`} data-sveltekit-reload class="text-lg font-semibold text-gray-800 hover:text-blue-600 transition-colors line-clamp-2">
