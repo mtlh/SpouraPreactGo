@@ -99,8 +99,10 @@ export function Cart ({user, setuser}: UserProp) {
                                 {/* Remove Button */}
                                 <div class="col-span-1 flex justify-end">
                                     <button
+                                        type="button"
+                                        aria-label={`Remove ${product.name} from cart`}
                                         onClick={async () => updateCart(await RemoveFromCart(product.urlslug, product.quantity, product.size), setuser, setRemoveLoading)}
-                                        class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                        class="p-2 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                                         title="Remove item"
                                     >
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

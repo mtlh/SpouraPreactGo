@@ -1,0 +1,22 @@
+# Spoura
+
+> Spoura is a demo ecommerce store for shoes, selling men's, women's and kids' footwear
+> from Nike, Adidas, Puma and Under Armour since 2013.
+
+## Start here
+
+- [All products](https://spoura-frontend.vercel.app/shop): browse and filter every shoe
+- [About](https://spoura-frontend.vercel.app/about): the story, values and materials behind Spoura
+- [Contact](https://spoura-frontend.vercel.app/contact): support and business enquiries
+
+## Brands
+
+- [Nike](https://spoura-frontend.vercel.app/brand/nike)
+- [Adidas](https://spoura-frontend.vercel.app/brand/adidas)
+- [Puma](https://spoura-frontend.vercel.app/brand/puma)
+- [Under Armour](https://spoura-frontend.vercel.app/brand/under-armour)
+
+## Notes
+
+- Checkout and payments run in Stripe test mode; no real orders are placed.
+- Product data is served from a read-only public API.

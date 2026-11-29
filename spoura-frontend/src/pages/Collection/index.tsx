@@ -55,7 +55,7 @@ export function Collection () {
                 {/* Hero Banner */}
                 <div className="relative overflow-hidden">
                     {/* Background Pattern */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-700">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-700 via-blue-700 to-blue-900">
                         <div className="absolute inset-0 opacity-20">
                             <div className="absolute top-0 left-0 w-40 h-40 bg-white rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
                             <div className="absolute bottom-0 right-0 w-60 h-60 bg-white rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
@@ -91,7 +91,7 @@ export function Collection () {
                                     {collectionData.name}
                                 </h1>
                                 {collectionData.description && (
-                                    <p className="text-lg text-blue-100 max-w-xl mb-6">
+                                    <p className="text-lg text-blue-50 max-w-xl mb-6">
                                         {collectionData.description}
                                     </p>
                                 )}
@@ -118,7 +118,7 @@ export function Collection () {
                     <div className="flex items-center justify-between mb-8">
                         <div>
                             <h2 className="text-3xl font-bold text-base-content">All Products</h2>
-                            <p className="text-base-content/60 mt-1">Browse our selection</p>
+                            <p className="text-base-content/70 mt-1">Browse our selection</p>
                         </div>
                     </div>
 
@@ -134,7 +134,7 @@ export function Collection () {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                             </svg>
                             <h3 className="text-xl font-semibold text-base-content mb-2">No Products Available</h3>
-                            <p className="text-base-content/60 mb-6">Check back later for new arrivals.</p>
+                            <p className="text-base-content/70 mb-6">Check back later for new arrivals.</p>
                             <a href="/shop" className="btn bg-gradient-to-r from-blue-500 to-blue-700 text-white border-0">
                                 Browse All Products
                             </a>

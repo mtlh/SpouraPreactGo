@@ -34,7 +34,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
     const [addCartLoading, setAddCartLoading] = useState(false);
     const [addedToCart, setAddedToCart] = useState(false);
 
-    const imageContainerRef = useRef<HTMLDivElement>(null);
+    const imageContainerRef = useRef<HTMLButtonElement>(null);
     const viewerImageRef = useRef<HTMLImageElement>(null);
 
     const location = useLocation();
@@ -338,8 +338,10 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                     {/* Image Gallery */}
                     <div className="space-y-4">
                         {/* Main Image */}
-                        <div
-                            className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-base-200 cursor-zoom-in shadow-lg group"
+                        <div className="relative">
+                        <button
+                            type="button"
+                            className="relative block w-full aspect-[3/4] rounded-2xl overflow-hidden bg-base-200 cursor-zoom-in shadow-lg group"
                             onClick={openViewer}
                             ref={imageContainerRef}
                         >
@@ -355,7 +357,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             {/* Hover overlay */}
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 px-4 py-2 rounded-full flex items-center gap-2 shadow-lg">
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
                                     </svg>
                                     <span className="font-medium text-sm">Click to inspect</span>
@@ -367,29 +369,30 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                     {getTypeLabel(productData.Type)}
                                 </span>
                             </div>
-                            {/* Favourite Button (Mobile) */}
-                            <div className="absolute top-4 right-4">
-                                <button
-                                    onClick={async (e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        const newFavourites = await FavouriteToggle(productData.URLSlug);
-                                        setIsFavourite(!isFavourite);
-                                        updateFavourites(newFavourites, setUser);
-                                    }}
-                                    className="btn btn-circle btn-lg bg-white/90 hover:bg-white shadow-lg border-0"
-                                >
-                                    {isFavourite ? (
-                                        <svg className="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                                        </svg>
-                                    ) : (
-                                        <svg className="w-6 h-6 text-base-content/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
+                        </button>
+                        {/* Favourite Button (Mobile) */}
+                        <div className="absolute top-4 right-4 z-10">
+                            <button
+                                type="button"
+                                aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                onClick={async () => {
+                                    const newFavourites = await FavouriteToggle(productData.URLSlug);
+                                    setIsFavourite(!isFavourite);
+                                    updateFavourites(newFavourites, setUser);
+                                }}
+                                className="btn btn-circle btn-lg bg-white/90 hover:bg-white shadow-lg border-0"
+                            >
+                                {isFavourite ? (
+                                    <svg aria-hidden="true" className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                    </svg>
+                                ) : (
+                                    <svg aria-hidden="true" className="w-6 h-6 text-base-content/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                    </svg>
+                                )}
+                            </button>
+                        </div>
                         </div>
                     </div>
 
@@ -443,7 +446,9 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <div className="flex items-center gap-2 text-base-content/70 ml-auto">
                                 <span className="text-base-content/70 font-medium">Share:</span>
                                 <button
+                                    type="button"
                                     onClick={shareProduct}
+                                    aria-label="Share this product"
                                     className="btn btn-xs btn-ghost btn-circle"
                                 >
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -451,6 +456,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                     </svg>
                                 </button>
                                 <button
+                                    type="button"
+                                    aria-label="Copy product link"
                                     onClick={() => {
                                         navigator.clipboard.writeText(window.location.href);
                                     }}
@@ -466,18 +473,20 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
 
                         {/* Size Selector */}
                         <div className="flex flex-wrap items-center gap-4 py-2">
-                            <label className="font-semibold text-base-content">Size (UK):</label>
+                            <span className="font-semibold text-base-content">Size (UK):</span>
                             <div className="dropdown">
-                                <label tabIndex={0} className="btn bg-base-200 hover:bg-base-300 border-base-300 min-w-[100px] justify-between gap-2">
+                                <button type="button" aria-label={`Selected size ${size}`} className="btn bg-base-200 hover:bg-base-300 border-base-300 min-w-[100px] justify-between gap-2">
                                     <span>{size}</span>
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                                     </svg>
-                                </label>
+                                </button>
                                 <ul tabIndex={0} className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 rounded-box w-32 mt-0">
                                     {[4, 5, 6, 7, 8, 9, 10, 11, 12].map(sizeNum => (
                                         <li key={sizeNum}>
                                             <button
+                                                type="button"
+                                                aria-label={`Size ${sizeNum}`}
                                                 onClick={() => setSize(sizeNum)}
                                                 className={size === sizeNum ? 'bg-primary text-primary-content' : ''}
                                             >
@@ -488,6 +497,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                 </ul>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => setIsSizeGuideOpen(true)}
                                 className="text-sm text-primary hover:text-primary/80 font-medium underline"
                             >
@@ -502,6 +512,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                 <label className="font-semibold text-base-content mr-2">Qty:</label>
                                 <div className="join">
                                     <button
+                                        type="button"
+                                        aria-label="Decrease quantity"
                                         onClick={handleDecrementQuantity}
                                         disabled={quantity <= 1}
                                         className={`join-item btn btn-square ${quantity <= 1 ? 'bg-gray-300 text-gray-500 border-gray-300 cursor-not-allowed' : 'bg-gradient-to-r from-blue-500 to-blue-700 text-white border-0 hover:from-blue-600 hover:to-blue-800'}`}
@@ -514,6 +526,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                         <span className="font-semibold">{quantity}</span>
                                     </div>
                                     <button
+                                        type="button"
+                                        aria-label="Increase quantity"
                                         onClick={handleIncrementQuantity}
                                         disabled={quantity >= 9}
                                         className={`join-item btn btn-square ${quantity >= 9 ? 'bg-gray-300 text-gray-500 border-gray-300 cursor-not-allowed' : 'bg-gradient-to-r from-blue-500 to-blue-700 text-white border-0 hover:from-blue-600 hover:to-blue-800'}`}
@@ -561,6 +575,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <div className="collapse collapse-arrow bg-base-200 rounded-xl">
                                 <input
                                     type="checkbox"
+                                    aria-label="Description"
                                     checked={expandedSections.description}
                                     onChange={() => toggleSection('description')}
                                 />
@@ -578,6 +593,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <div className="collapse collapse-arrow bg-base-200 rounded-xl">
                                 <input
                                     type="checkbox"
+                                    aria-label="Shipping and delivery"
                                     checked={expandedSections.shipping}
                                     onChange={() => toggleSection('shipping')}
                                 />
@@ -612,6 +628,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <div className="collapse collapse-arrow bg-base-200 rounded-xl">
                                 <input
                                     type="checkbox"
+                                    aria-label="Returns and exchanges"
                                     checked={expandedSections.returns}
                                     onChange={() => toggleSection('returns')}
                                 />
@@ -653,7 +670,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                 <h2 className="text-2xl md:text-3xl font-bold text-base-content">
                                     More from {productData.Brand}
                                 </h2>
-                                <p className="text-base-content/60 mt-1">You might also like these</p>
+                                <p className="text-base-content/70 mt-1">You might also like these</p>
                             </div>
                             <a href={"/brand/" + productData.Brand} className="btn btn-outline btn-primary">
                                 View All
@@ -675,7 +692,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                 <h2 className="text-2xl md:text-3xl font-bold text-base-content">
                                     You May Also Like
                                 </h2>
-                                <p className="text-base-content/60 mt-1">More options to consider</p>
+                                <p className="text-base-content/70 mt-1">More options to consider</p>
                             </div>
                             <a href={"/shop?type=" + productData.Type} className="btn btn-outline btn-primary">
                                 View All
@@ -708,6 +725,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             <span className="text-white/60 ml-2 text-sm">Scroll to zoom • Drag to pan</span>
                         </div>
                         <button
+                            type="button"
+                            aria-label="Close image viewer"
                             onClick={closeViewer}
                             className="btn btn-circle btn-ghost text-white hover:bg-white/20"
                         >
@@ -742,6 +761,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                     {/* Controls */}
                     <div className="flex items-center justify-center gap-4 p-4 bg-black/50">
                         <button
+                            type="button"
+                            aria-label="Zoom out"
                             onClick={zoomOut}
                             disabled={viewerState.scale <= 0.5}
                             className="btn btn-circle btn-outline text-white border-white hover:bg-white hover:text-black disabled:opacity-50"
@@ -756,6 +777,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                         </div>
 
                         <button
+                            type="button"
+                            aria-label="Zoom in"
                             onClick={zoomIn}
                             disabled={viewerState.scale >= 5}
                             className="btn btn-circle btn-outline text-white border-white hover:bg-white hover:text-black disabled:opacity-50"
@@ -786,6 +809,8 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                         <div className="flex items-center justify-between p-6 border-b border-base-300">
                             <h2 className="text-2xl font-bold">Size Guide</h2>
                             <button
+                                type="button"
+                                aria-label="Close size guide"
                                 onClick={() => setIsSizeGuideOpen(false)}
                                 className="btn btn-circle btn-ghost"
                             >

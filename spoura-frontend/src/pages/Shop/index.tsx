@@ -81,7 +81,7 @@ export function Shop () {
             {/* Header - always visible */}
             <div class="mb-8">
                 <h1 class="text-3xl md:text-4xl font-bold text-base-content mb-2">Shop</h1>
-                <p class="text-base-content/60">Browse our collection</p>
+                <p class="text-base-content/70">Browse our collection</p>
             </div>
 
             {/* Filter Bar - always visible */}
@@ -131,7 +131,7 @@ export function Shop () {
                             >
                                 Previous
                             </button>
-                            <span class="text-base-content/60 text-sm">
+                            <span class="text-base-content/70 text-sm">
                                 Page {pageInput} of {pageCount}
                             </span>
                             <button

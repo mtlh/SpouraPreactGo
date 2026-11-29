@@ -8,6 +8,7 @@ import { Footer } from './components/Footer.js';
 import './index.css';
 import { AuthWrapper } from './components/Auth.js';
 import { user } from './components/types.js';
+import { DocumentMeta } from './utils/meta.js';
 
 /*
  * Only the landing page is part of the initial bundle. Every other route is loaded on
@@ -64,7 +65,8 @@ export function App() {
 	
 	return (
 		<LocationProvider>
-			<Header user={user} loading={loading} setUser={setUser} />
+			<DocumentMeta />
+			<Header user={user} setUser={setUser} />
 			<main class="min-h-screen">
 				<Router>
 					<Route path="/" component={Home} />

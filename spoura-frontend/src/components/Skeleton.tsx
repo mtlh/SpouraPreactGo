@@ -40,7 +40,7 @@ export const ProductGrid: FunctionComponent<ProductGridProps> = ({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
                 <h3 class="text-xl font-semibold text-base-content mb-2">No Products Available</h3>
-                <p class="text-base-content/60">Check back later for new arrivals.</p>
+                <p class="text-base-content/70">Check back later for new arrivals.</p>
             </div>
         );
     }
@@ -153,7 +153,7 @@ export function LoadingMessage({ message = "Loading..." }: { message?: string })
     return (
         <div class="flex flex-col items-center justify-center py-12">
             <span class="loading loading-spinner loading-lg text-primary"></span>
-            <p class="mt-4 text-base-content/60">{message}</p>
+            <p class="mt-4 text-base-content/70">{message}</p>
         </div>
     );
 }

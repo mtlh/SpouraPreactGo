@@ -54,13 +54,13 @@ function ProductReusableComponent({ product }: ProductProps) {
 
                     {/* Product Info */}
                     <div class="card-body p-4">
-                        <h3 class="card-title text-base line-clamp-1 text-base-content">
+                        <h2 class="card-title text-base line-clamp-1 text-base-content">
                             {product.Name}
-                        </h3>
+                        </h2>
                         <div class="flex items-center justify-between mt-2">
                             <span class="text-xl font-bold text-primary">£{product.Price}</span>
                             {product.Brand && (
-                                <span class="text-sm text-base-content/60">{product.Brand}</span>
+                                <span class="text-sm text-base-content/70">{product.Brand}</span>
                             )}
                         </div>
                     </div>
