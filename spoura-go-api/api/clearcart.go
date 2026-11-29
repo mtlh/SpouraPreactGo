@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"spoura/db"
 	"spoura/funcs"
 	"spoura/types"
 	"strings"
 
+	"github.com/stripe/stripe-go/v78"
+	"github.com/stripe/stripe-go/v78/paymentintent"
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
 )
 
@@ -21,7 +24,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 
 	parts := strings.Split(r.URL.Path, "/")
 
-	// /api/clearcart/{key}
+	// /api/clearcart/{key}?payment_intent={id}
 	if len(parts) < 4 {
 		http.Error(w, "Key not found in URL -> follow /api/clearcart/key", http.StatusBadRequest)
 		return
@@ -30,6 +33,15 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	keyString, err := funcs.SessionKeyFromPath(parts, 3)
 	if err != nil {
 		http.Error(w, "Invalid session.", http.StatusUnauthorized)
+		return
+	}
+
+	// A successful redirect on the frontend is not proof of payment: the query
+	// string is fully client controlled. Orders are only recorded after the
+	// referenced Stripe PaymentIntent has been verified server side.
+	paymentIntentID := strings.TrimSpace(r.URL.Query().Get("payment_intent"))
+	if paymentIntentID == "" {
+		http.Error(w, "Payment confirmation required.", http.StatusPaymentRequired)
 		return
 	}
 
@@ -65,6 +77,62 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 
 	if !found {
 		http.Error(w, "Invalid session.", http.StatusUnauthorized)
+		return
+	}
+
+	if len(cart) == 0 {
+		http.Error(w, "Cart is empty.", http.StatusBadRequest)
+		return
+	}
+
+	_, expectedPence, _, err := calculateCartTotals(cart)
+	if err != nil {
+		http.Error(w, "Invalid cart.", http.StatusBadRequest)
+		return
+	}
+
+	secret := os.Getenv("STRIPE_SECRET")
+	if secret == "" {
+		log.Print("clearcart: STRIPE_SECRET is not configured")
+		http.Error(w, "Payment is not configured.", http.StatusInternalServerError)
+		return
+	}
+	stripe.Key = secret
+
+	intent, err := paymentintent.Get(paymentIntentID, nil)
+	if err != nil {
+		log.Print("clearcart: stripe lookup failed:", err)
+		http.Error(w, "Unable to verify payment.", http.StatusBadGateway)
+		return
+	}
+
+	if intent.Status != "succeeded" ||
+		intent.Currency != stripe.CurrencyGBP ||
+		intent.Amount != expectedPence {
+		http.Error(w, "Payment has not been completed.", http.StatusPaymentRequired)
+		return
+	}
+
+	if intent.Metadata == nil || intent.Metadata["session"] != funcs.SessionKeyHash(keyString) {
+		http.Error(w, "Payment does not belong to this session.", http.StatusForbidden)
+		return
+	}
+
+	if intent.Metadata["consumed"] == "true" {
+		http.Error(w, "Payment has already been used.", http.StatusConflict)
+		return
+	}
+
+	// Mark the intent before writing orders so a successful intent cannot be
+	// replayed to log a second order.
+	if _, err := paymentintent.Update(intent.ID, &stripe.PaymentIntentParams{
+		Metadata: map[string]string{
+			"session":  intent.Metadata["session"],
+			"consumed": "true",
+		},
+	}); err != nil {
+		log.Print("clearcart: stripe update failed:", err)
+		http.Error(w, "Unable to record payment.", http.StatusBadGateway)
 		return
 	}
 

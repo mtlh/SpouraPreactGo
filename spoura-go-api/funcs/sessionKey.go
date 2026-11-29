@@ -1,6 +1,8 @@
 package funcs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strings"
 )
@@ -58,4 +60,12 @@ func ValidatePassword(password string) error {
 		return errors.New("Password must be at most 72 characters.")
 	}
 	return nil
+}
+
+// SessionKeyHash returns a stable, non-reversible identifier for a decrypted
+// session key. It can be stored in services that must not hold the raw key,
+// such as payment metadata.
+func SessionKeyHash(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
 }

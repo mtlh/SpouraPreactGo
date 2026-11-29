@@ -64,19 +64,35 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// loop cart and get total price & number of items
-	var totalPrice float64
-	var itemCount int
-	for _, item := range cart {
-		totalPrice += item.Price
-		itemCount++
+	// Derive totals from the stored cart. The client never supplies a price,
+	// and quantity is re-validated so the amount charged always matches the
+	// items in the cart.
+	_, amountPence, itemCount, err := calculateCartTotals(cart)
+	if err != nil {
+		http.Error(w, "Invalid cart.", http.StatusBadRequest)
+		return
+	}
+	if amountPence < stripeMinAmountPence {
+		http.Error(w, "Cart is empty.", http.StatusBadRequest)
+		return
 	}
 
-	stripe.Key = os.Getenv("STRIPE_SECRET")
+	secret := os.Getenv("STRIPE_SECRET")
+	if secret == "" {
+		log.Print("paymentintent: STRIPE_SECRET is not configured")
+		http.Error(w, "Payment is not configured.", http.StatusInternalServerError)
+		return
+	}
+	stripe.Key = secret
+
 	params := &stripe.PaymentIntentParams{
-		Amount:           stripe.Int64(2000),
-		Currency:         stripe.String(string(stripe.CurrencyGBP)),
-		SetupFutureUsage: stripe.String("off_session"),
+		Amount:   stripe.Int64(amountPence),
+		Currency: stripe.String(string(stripe.CurrencyGBP)),
+		// Bind the intent to this session so it cannot be replayed by another
+		// user when the cart is cleared after payment.
+		Metadata: map[string]string{
+			"session": funcs.SessionKeyHash(keyString),
+		},
 	}
 	result, err := paymentintent.New(params)
 	if err != nil {
@@ -92,7 +108,7 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 		ItemCount    int     `json:"itemCount"`
 	}{
 		ClientSecret: result.ClientSecret,
-		CartTotal:    totalPrice,
+		CartTotal:    float64(amountPence) / 100,
 		ItemCount:    itemCount,
 	}
 
