@@ -118,6 +118,6 @@ if (boot) {
 		});
 		observer.observe(root, { childList: true, subtree: true });
 		// The shell also fades itself out via CSS after 5s as a safety net.
-		window.setTimeout(() => observer.disconnect(), 5000);
+		window.setTimeout(() => observer.disconnect(), 10000);
 	}
 }

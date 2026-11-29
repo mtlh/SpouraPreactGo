@@ -34,7 +34,6 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
     const [addCartLoading, setAddCartLoading] = useState(false);
     const [addedToCart, setAddedToCart] = useState(false);
 
-    const imageContainerRef = useRef<HTMLButtonElement>(null);
     const viewerImageRef = useRef<HTMLImageElement>(null);
 
     const location = useLocation();
@@ -343,7 +342,6 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                             type="button"
                             className="relative block w-full aspect-[3/4] rounded-2xl overflow-hidden bg-base-200 cursor-zoom-in shadow-lg group"
                             onClick={openViewer}
-                            ref={imageContainerRef}
                         >
                             <img
                                 src={productData.ImgURL}
@@ -370,7 +368,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                                 </span>
                             </div>
                         </button>
-                        {/* Favourite Button (Mobile) */}
+                        {/* Favourite Button */}
                         <div className="absolute top-4 right-4 z-10">
                             <button
                                 type="button"
@@ -509,7 +507,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
                         <div className="flex flex-col sm:flex-row gap-4">
                             {/* Quantity Selector */}
                             <div className="flex items-center gap-2">
-                                <label className="font-semibold text-base-content mr-2">Qty:</label>
+                                <span className="font-semibold text-base-content mr-2">Qty:</span>
                                 <div className="join">
                                     <button
                                         type="button"

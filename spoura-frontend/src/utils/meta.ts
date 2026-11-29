@@ -7,8 +7,6 @@ import { useLocation } from 'preact-iso';
  * The HTML in index.html carries the landing page's metadata for crawlers; this keeps
  * client-side navigations (and the history entries they create) accurate too.
  */
-const SITE = 'https://spoura-frontend.vercel.app';
-
 const PAGES: Record<string, { title: string; description: string }> = {
 	'/': {
 		title: 'Spoura — Shoes from the biggest brands',
@@ -20,7 +18,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
 	},
 	'/about': {
 		title: 'About Spoura',
-		description: 'Since 2010 Spoura has been making comfortable, well-designed footwear with responsibly sourced materials.',
+		description: 'Spoura designs comfortable, well-made footwear and works with responsibly sourced materials.',
 	},
 	'/contact': {
 		title: 'Contact Spoura',
@@ -42,11 +40,48 @@ const PAGES: Record<string, { title: string; description: string }> = {
 		title: 'Checkout | Spoura',
 		description: 'Complete your Spoura order securely.',
 	},
+	'/payment': {
+		title: 'Payment | Spoura',
+		description: 'Your Spoura payment status.',
+	},
 	'/profile': {
 		title: 'Your account | Spoura',
 		description: 'Manage your Spoura account, favourites and order history.',
 	},
 };
+
+const FALLBACK_DESCRIPTION =
+	'Spoura ecommerce, the best place to shop for shoes of all shapes and sizes by the biggest brands.';
+
+/** Pages whose URL carries the subject, e.g. /brand/nike or /product/puma-mb02-roty. */
+function dynamicPage(path: string): { title: string; description: string } | null {
+	const [, section, slug] = path.split('/');
+	if (!slug) return null;
+
+	const name = decodeURIComponent(slug)
+		.replace(/-/g, ' ')
+		.replace(/\b\w/g, (c) => c.toUpperCase());
+
+	if (section === 'brand') {
+		return {
+			title: `${name} shoes | Spoura`,
+			description: `Shop ${name} shoes at Spoura, with free delivery over £50.`,
+		};
+	}
+	if (section === 'collection') {
+		return {
+			title: `${name} collection | Spoura`,
+			description: `Browse the ${name} collection at Spoura.`,
+		};
+	}
+	if (section === 'product') {
+		return {
+			title: `${name} | Spoura`,
+			description: `Buy the ${name} at Spoura. Free delivery over £50 and 30-day returns.`,
+		};
+	}
+	return null;
+}
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string) {
 	let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -72,18 +107,17 @@ export function DocumentMeta() {
 	const { path } = useLocation();
 
 	useEffect(() => {
-		const page = PAGES[path];
+		const page = PAGES[path] ?? dynamicPage(path);
 		const title = page ? page.title : 'Spoura';
-		const description = page
-			? page.description
-			: 'Spoura eccomerce, the best place to shop for shoes of all shapes and sizes by the biggest brands.';
+		const description = page ? page.description : FALLBACK_DESCRIPTION;
+		const canonical = location.origin + (path === '/' ? '/' : path);
 
 		document.title = title;
 		setMeta('name', 'description', description);
 		setMeta('property', 'og:title', title);
 		setMeta('property', 'og:description', description);
-		setMeta('property', 'og:url', SITE + (path === '/' ? '/' : path));
-		setCanonical(SITE + (path === '/' ? '/' : path));
+		setMeta('property', 'og:url', canonical);
+		setCanonical(canonical);
 	}, [path]);
 
 	return null;

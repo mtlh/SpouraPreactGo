@@ -1,7 +1,7 @@
 # Spoura
 
 > Spoura is a demo ecommerce store for shoes, selling men's, women's and kids' footwear
-> from Nike, Adidas, Puma and Under Armour since 2013.
+> from Nike, Adidas, Puma and Under Armour.
 
 ## Start here
 
