@@ -58,7 +58,7 @@ export const FilterBar: FunctionComponent<FilterBarProps> = ({
                         </div>
                         <input
                             type="text"
-                            className="input input-bordered w-full pl-12 pr-4 h-12 focus:input-primary"
+                            className="input w-full pl-12 pr-4 h-12 focus:input-primary"
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter' && onSearchSubmit) {
                                     onSearchSubmit();

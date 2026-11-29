@@ -6,6 +6,9 @@
 		"noEmit": true,
 		"allowJs": true,
 		"checkJs": true,
+		"strict": false,
+		"noUncheckedSideEffectImports": false,
+		"types": ["*"],
 
 		/* Preact Config */
 		"jsx": "react-jsx",
@@ -16,5 +19,6 @@
 			"react-dom": ["./node_modules/preact/compat/"]
 		}
 	},
-	"include": ["node_modules/vite/client.d.ts", "**/*"]
+	"include": ["node_modules/vite/client.d.ts", "**/*"],
+	"exclude": ["dist", "node_modules"]
 }

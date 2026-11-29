@@ -18,12 +18,12 @@ export function Contact () {
                                 <h2 className="card-title text-2xl font-bold text-base-content mb-6">Send us a Message</h2>
                                 <form className="space-y-6" action="https://formspree.io/f/moqbgzlp" method="POST">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div className="form-control">
+                                        <div className="flex flex-col">
                                             <label className="label" htmlFor="name">
-                                                <span className="label-text font-medium">Your Name</span>
+                                                <span className="font-medium">Your Name</span>
                                             </label>
                                             <input
-                                                className="input input-bordered w-full focus:input-primary"
+                                                className="input w-full focus:input-primary"
                                                 id="name"
                                                 name="name"
                                                 placeholder="John Doe"
@@ -31,12 +31,12 @@ export function Contact () {
                                                 required
                                             />
                                         </div>
-                                        <div className="form-control">
+                                        <div className="flex flex-col">
                                             <label className="label" htmlFor="email">
-                                                <span className="label-text font-medium">Email Address</span>
+                                                <span className="font-medium">Email Address</span>
                                             </label>
                                             <input
-                                                className="input input-bordered w-full focus:input-primary"
+                                                className="input w-full focus:input-primary"
                                                 id="email"
                                                 placeholder="you@example.com"
                                                 type="email"
@@ -45,24 +45,24 @@ export function Contact () {
                                             />
                                         </div>
                                     </div>
-                                    <div className="form-control">
+                                    <div className="flex flex-col">
                                         <label className="label" htmlFor="subject">
-                                            <span className="label-text font-medium">Subject</span>
+                                            <span className="font-medium">Subject</span>
                                         </label>
                                         <input
-                                            className="input input-bordered w-full focus:input-primary"
+                                            className="input w-full focus:input-primary"
                                             id="subject"
                                             name="subject"
                                             placeholder="What is this about?"
                                             type="text"
                                         />
                                     </div>
-                                    <div className="form-control">
+                                    <div className="flex flex-col">
                                         <label className="label" htmlFor="message">
-                                            <span className="label-text font-medium">Your Message</span>
+                                            <span className="font-medium">Your Message</span>
                                         </label>
                                         <textarea
-                                            className="textarea textarea-bordered h-40 focus:textarea-primary"
+                                            className="textarea h-40 focus:textarea-primary"
                                             id="message"
                                             placeholder="Tell us what's on your mind..."
                                             name="message"

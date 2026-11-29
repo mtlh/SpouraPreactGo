@@ -281,33 +281,33 @@ export default function Profile({user, setuser}: UserProp) {
 
                   {isLogin ? (
                     <form onSubmit={HandleLogin} className="space-y-4">
-                      <div className="form-control">
+                      <div className="flex flex-col">
                         <label className="label">
-                          <span className="label-text">Email</span>
+                          <span className="text-sm">Email</span>
                         </label>
                         <input
                           type="email"
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           required
-                          className="input input-bordered w-full focus:input-primary"
+                          className="input w-full focus:input-primary"
                           placeholder="you@example.com"
                         />
                       </div>
-                      <div className="form-control">
+                      <div className="flex flex-col">
                         <label className="label">
-                          <span className="label-text">Password</span>
+                          <span className="text-sm">Password</span>
                         </label>
                         <input
                           type="password"
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           required
-                          className="input input-bordered w-full focus:input-primary"
+                          className="input w-full focus:input-primary"
                           placeholder="Enter your password"
                         />
                       </div>
-                      <div className="form-control mt-6">
+                      <div className="flex flex-col mt-6">
                         <button type="submit" className="btn btn-primary" disabled={isLoading}>
                           {isLoading ? (
                             <span className="loading loading-spinner loading-sm"></span>
@@ -324,46 +324,46 @@ export default function Profile({user, setuser}: UserProp) {
                     </form>
                   ) : (
                     <form onSubmit={HandleSignup} className="space-y-4">
-                      <div className="form-control">
+                      <div className="flex flex-col">
                         <label className="label">
-                          <span className="label-text">Email</span>
+                          <span className="text-sm">Email</span>
                         </label>
                         <input
                           type="email"
                           value={signupEmail}
                           onChange={(e) => setSignupEmail(e.target.value)}
                           required
-                          className="input input-bordered w-full focus:input-primary"
+                          className="input w-full focus:input-primary"
                           placeholder="you@example.com"
                         />
                       </div>
-                      <div className="form-control">
+                      <div className="flex flex-col">
                         <label className="label">
-                          <span className="label-text">Password</span>
+                          <span className="text-sm">Password</span>
                         </label>
                         <input
                           type="password"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                           required
-                          className="input input-bordered w-full focus:input-primary"
+                          className="input w-full focus:input-primary"
                           placeholder="Create a password"
                         />
                       </div>
-                      <div className="form-control">
+                      <div className="flex flex-col">
                         <label className="label">
-                          <span className="label-text">Confirm Password</span>
+                          <span className="text-sm">Confirm Password</span>
                         </label>
                         <input
                           type="password"
                           value={signupConfirmPassword}
                           onChange={(e) => setSignupConfirmPassword(e.target.value)}
                           required
-                          className="input input-bordered w-full focus:input-primary"
+                          className="input w-full focus:input-primary"
                           placeholder="Confirm your password"
                         />
                       </div>
-                      <div className="form-control mt-6">
+                      <div className="flex flex-col mt-6">
                         <button type="submit" className="btn btn-primary" disabled={isLoading}>
                           {isLoading ? (
                             <span className="loading loading-spinner loading-sm"></span>
