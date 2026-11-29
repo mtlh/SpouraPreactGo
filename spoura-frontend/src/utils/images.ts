@@ -10,12 +10,13 @@ import brandsImg from '../assets/generated/brands-384.webp';
 import aboutHeroSm from '../assets/generated/about-hero-448.webp';
 import aboutHeroLg from '../assets/generated/about-hero-896.webp';
 import profileBanner from '../assets/generated/profile-banner-384.webp';
-import brandNike from '../assets/generated/brand-nike-800.webp';
-import brandAdidas from '../assets/generated/brand-adidas-800.webp';
-import brandPuma from '../assets/generated/brand-puma-800.webp';
-import brandUnderArmour from '../assets/generated/brand-under-armour-800.webp';
-import editorialNewArrivals from '../assets/generated/editorial-new-arrivals-800.webp';
-import editorialBestSellers from '../assets/generated/editorial-best-sellers-800.webp';
+import brandNike from '../assets/generated/brand-nike-520.webp';
+import brandAdidas from '../assets/generated/brand-adidas-520.webp';
+import brandPuma from '../assets/generated/brand-puma-520.webp';
+import brandUnderArmour from '../assets/generated/brand-under-armour-520.webp';
+import editorialNewArrivals from '../assets/generated/editorial-new-arrivals-620.webp';
+import editorialBestSellers from '../assets/generated/editorial-best-sellers-620.webp';
+import heroFallback from '../assets/generated/hero-960.jpg';
 
 type UrlModules = Record<string, string>;
 
@@ -43,7 +44,8 @@ const heroWebp = import.meta.glob('../assets/generated/hero-*.webp', {
 export const hero = {
 	avifSrcSet: toSrcSet(heroAvif),
 	webpSrcSet: toSrcSet(heroWebp),
-	fallback: heroWebp['../assets/generated/hero-960.webp'],
+	// JPEG for browsers that support <picture> but neither AVIF nor WebP.
+	fallback: heroFallback,
 };
 
 export const aboutHero = {

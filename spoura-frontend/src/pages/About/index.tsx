@@ -47,8 +47,8 @@ export function About() {
                                 alt="Sneakers on a shelf"
                                 className="rounded-2xl shadow-xl w-full"
                                 src={editorialBestSellers}
-                                width={800}
-                                height={450}
+                                width={620}
+                                height={349}
                                 loading="lazy"
                                 decoding="async"
                             />

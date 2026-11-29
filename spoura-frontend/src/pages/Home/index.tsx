@@ -72,8 +72,6 @@ export function Home() {
 					<source type="image/webp" srcset={hero.webpSrcSet} sizes="100vw" />
 					<img
 						src={hero.fallback}
-						srcset={hero.webpSrcSet}
-						sizes="100vw"
 						alt=""
 						width={1920}
 						height={1280}
@@ -114,25 +112,25 @@ export function Home() {
 			<div class="grid grid-cols-2 items-center w-full h-full text-center justify-center p-4">
 				<a href="/brand/nike">
 					<div class="card-zoom h-[500px]">
-						<img class="card-zoom-image object-cover" src={brandNike} alt="" width={800} height={800} loading="lazy" decoding="async" />
+						<img class="card-zoom-image object-cover" src={brandNike} alt="" width={520} height={520} loading="lazy" decoding="async" />
 						<h1 class="card-zoom-text">NIKE</h1>
 					</div>
 				</a>
 				<a href="/brand/adidas">
 					<div class="card-zoom h-[500px]">
-						<img class="card-zoom-image object-cover" src={brandAdidas} alt="" width={800} height={800} loading="lazy" decoding="async" />
+						<img class="card-zoom-image object-cover" src={brandAdidas} alt="" width={520} height={520} loading="lazy" decoding="async" />
 						<h1 class="card-zoom-text">ADIDAS</h1>
 					</div>
 				</a>
 				<a href="/brand/puma">
 					<div class="card-zoom h-[500px]">
-						<img class="card-zoom-image object-cover" src={brandPuma} alt="" width={800} height={800} loading="lazy" decoding="async" />
+						<img class="card-zoom-image object-cover" src={brandPuma} alt="" width={520} height={520} loading="lazy" decoding="async" />
 						<h1 class="card-zoom-text">PUMA</h1>
 					</div>
 				</a>
 				<a href="/brand/under-armour">
 					<div class="card-zoom h-[500px]">
-						<img class="card-zoom-image object-cover" src={brandUnderArmour} alt="" width={800} height={800} loading="lazy" decoding="async" />
+						<img class="card-zoom-image object-cover" src={brandUnderArmour} alt="" width={520} height={520} loading="lazy" decoding="async" />
 						<h1 class="card-zoom-text">UNDER ARMOUR</h1>
 					</div>
 				</a>
@@ -154,7 +152,7 @@ export function Home() {
 						</div>
 						{/* Image Side - Right (order-2 on desktop) */}
 						<div class="flex-1 w-full relative rounded-3xl overflow-hidden h-80 md:h-96 shadow-2xl transform hover:scale-[1.02] transition-transform duration-300 lg:order-2">
-							<img src={editorialNewArrivals} alt="New season running shoes" width={800} height={450} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />
+							<img src={editorialNewArrivals} alt="New season running shoes" width={620} height={349} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />
 							<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
 							<div class="absolute bottom-6 right-6">
 								<span class="inline-block bg-white/90 text-gray-900 px-4 py-2 rounded-lg font-bold text-sm">Just Dropped</span>
@@ -170,7 +168,7 @@ export function Home() {
 					<div class="flex flex-col lg:flex-row gap-8 items-center">
 						{/* Image Side - Left (order-1 on desktop) - swapped position */}
 						<div class="flex-1 w-full relative rounded-3xl overflow-hidden h-80 md:h-96 shadow-2xl transform hover:scale-[1.02] transition-transform duration-300 lg:order-1">
-							<img src={editorialBestSellers} alt="Best selling trainers" width={800} height={450} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />
+							<img src={editorialBestSellers} alt="Best selling trainers" width={620} height={349} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />
 							<div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent"></div>
 							<div class="absolute top-6 left-6">
 								<span class="inline-block bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm">#1 Seller</span>
