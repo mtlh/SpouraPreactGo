@@ -60,11 +60,17 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Bound the page so (page-1)*shopPageSize cannot overflow before OFFSET.
+	const maxShopPage = 1_000_000
+	if page > maxShopPage {
+		page = 1
+	}
+
 	db := db.InitDB()
 
 	var resultCount int
 	if err := db.QueryRow("SELECT COUNT(*) FROM Product WHERE "+where, args...).Scan(&resultCount); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "shop", err)
 		return
 	}
 
@@ -74,7 +80,7 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 		pageArgs...,
 	)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "shop", err)
 		return
 	}
 	defer rows.Close()
@@ -87,14 +93,14 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
 			&product.Type); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "shop", err)
 			return
 		}
 		products = append(products, product)
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "shop", err)
 		return
 	}
 
@@ -106,7 +112,7 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "shop", err)
 		return
 	}
 

@@ -27,10 +27,17 @@ func FeaturedHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Cap the caller-supplied limit so a single request cannot dump the whole
+	// catalogue (or force an expensive random sort) with a huge value.
+	const maxFeaturedLimit = 24
+	if limit > maxFeaturedLimit {
+		limit = maxFeaturedLimit
+	}
+
 	db := db.InitDB()
 	rows, err := db.Query("SELECT imgurl, name, price, urlslug, brand, collection, type FROM Product ORDER BY RANDOM() LIMIT ?", limit)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "featured: query failed", err)
 		return
 	}
 	defer rows.Close()
@@ -43,20 +50,20 @@ func FeaturedHandler(w http.ResponseWriter, r *http.Request) {
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
 			&product.Type); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "featured", err)
 			return
 		}
 		products = append(products, product)
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "featured", err)
 		return
 	}
 
 	jsonData, err := json.Marshal(products)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "featured", err)
 		return
 	}
 
