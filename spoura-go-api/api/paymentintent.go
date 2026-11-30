@@ -10,8 +10,8 @@ import (
 	"spoura/types"
 	"strings"
 
-	"github.com/stripe/stripe-go/v78"
-	"github.com/stripe/stripe-go/v78/paymentintent"
+	"github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/paymentintent"
 )
 
 func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
