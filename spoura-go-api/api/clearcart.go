@@ -12,8 +12,8 @@ import (
 	"spoura/types"
 	"strings"
 
-	"github.com/stripe/stripe-go/v78"
-	"github.com/stripe/stripe-go/v78/paymentintent"
+	"github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/paymentintent"
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
 )
 
