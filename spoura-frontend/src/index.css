@@ -1,20 +1,49 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@plugin "daisyui" {
+	themes: light --default;
+}
+
+@plugin "daisyui/theme" {
+	name: "light";
+	default: true;
+	prefersdark: false;
+	color-scheme: light;
+
+	--color-primary: #3b82f6;
+	--color-primary-content: #ffffff;
+	--color-secondary: #2563eb;
+	--color-secondary-content: #ffffff;
+	--color-accent: #0ea5e9;
+	--color-accent-content: #ffffff;
+	--color-neutral: #1f2937;
+	--color-neutral-content: #f3f4f6;
+	--color-base-100: #ffffff;
+	--color-base-200: #f3f4f6;
+	--color-base-300: #e5e7eb;
+	--color-base-content: #1f2937;
+	--color-info: #3b82f6;
+	--color-info-content: #ffffff;
+	--color-success: #22c55e;
+	--color-success-content: #ffffff;
+	--color-warning: #f59e0b;
+	--color-warning-content: #ffffff;
+	--color-error: #ef4444;
+	--color-error-content: #ffffff;
+}
 
 .card-zoom {
-    @apply relative flex items-center justify-center overflow-hidden shadow-xl w-full h-96;
+	@apply relative flex items-center justify-center overflow-hidden shadow-xl w-full h-96;
 }
 .card-zoom-image {
-    @apply absolute w-full h-full transition-all duration-500 ease-in-out transform bg-center bg-cover;
+	@apply absolute w-full h-full transition-all duration-500 ease-in-out bg-center bg-cover;
 }
 .card-zoom-text {
-    @apply absolute text-5xl font-black transition-all duration-500 ease-in-out transform scale-150 text-black opacity-70;
+	@apply absolute text-5xl font-black transition-all duration-500 ease-in-out scale-150 text-black opacity-70;
 }
 .card-zoom:hover .card-zoom-image {
-    @apply scale-110;
+	@apply scale-110;
 }
 .card-zoom:hover .card-zoom-text {
-    @apply scale-100;
+	@apply scale-100;
 }
-  
