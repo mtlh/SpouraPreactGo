@@ -212,8 +212,13 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 	}
 	if emailExists {
 		// Do not reveal whether an address is registered: reply exactly as we
-		// would for a new address without touching the existing account. The
-		// real owner can still log in with their current password.
+		// would for a new address without touching the existing account. Run a
+		// bcrypt hash so the response time does not distinguish the two paths.
+		if _, err := funcs.Encrypt(password); err != nil {
+			log.Print("signup: dummy password hashing failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Signed up."))
 		return
