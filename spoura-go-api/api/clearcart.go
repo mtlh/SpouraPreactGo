@@ -1,6 +1,7 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -55,6 +56,16 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 
 	db := db.InitDB()
 
+	// The unique primary key on ConsumedIntent is the atomic gate used below.
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS ConsumedIntent (
+		intentid VARCHAR(64) PRIMARY KEY,
+		consumed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	)`); err != nil {
+		log.Print("clearcart: consumed intent table setup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	rows, err := db.Query("SELECT User.id, User.cart FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
 	if err != nil {
 		log.Print("clearcart: session lookup failed:", err)
@@ -89,11 +100,33 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(cart) == 0 {
+		// The cart is already clear: if this intent was consumed, this is a
+		// harmless retry (for example a refresh in a new tab) and the order was
+		// already recorded.
+		var existing string
+		err := db.QueryRow("SELECT intentid FROM ConsumedIntent WHERE intentid = ?", paymentIntentID).Scan(&existing)
+		if err == nil {
+			w.Header().Set("Content-Type", "text/plain")
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Order already logged and cart cleared."))
+			return
+		}
+		if err != sql.ErrNoRows {
+			log.Print("clearcart: consumed intent lookup failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
 		http.Error(w, "Cart is empty.", http.StatusBadRequest)
 		return
 	}
 
 	_, expectedPence, _, err := calculateCartTotals(cart)
+	if err != nil {
+		http.Error(w, "Invalid cart.", http.StatusBadRequest)
+		return
+	}
+
+	fingerprint, err := cartFingerprint(cart)
 	if err != nil {
 		http.Error(w, "Invalid cart.", http.StatusBadRequest)
 		return
@@ -121,8 +154,13 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if intent.Metadata == nil || intent.Metadata["session"] != funcs.SessionKeyHash(keyString) {
-		http.Error(w, "Payment does not belong to this session.", http.StatusForbidden)
+	// The intent must belong to this session and to exactly this cart. Checking
+	// only the total would let a customer pay for one basket and order another
+	// of equal value.
+	if intent.Metadata == nil ||
+		intent.Metadata["session"] != funcs.SessionKeyHash(keyString) ||
+		intent.Metadata["cart"] != fingerprint {
+		http.Error(w, "Payment does not match the current cart.", http.StatusUnprocessableEntity)
 		return
 	}
 
@@ -136,15 +174,6 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	// The unique primary key on ConsumedIntent is the atomic gate. It is
 	// written in the same transaction as the order rows, so exactly one of two
 	// concurrent requests can consume a PaymentIntent.
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS ConsumedIntent (
-		intentid VARCHAR(64) PRIMARY KEY,
-		consumed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-	)`); err != nil {
-		log.Print("clearcart: consumed intent table setup failed:", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
-
 	tx, err := db.Begin()
 	if err != nil {
 		log.Print("clearcart: transaction begin failed:", err)

@@ -101,6 +101,11 @@ func TestCalculateCartTotals(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name:    "finite total beyond the int64 pence range is rejected",
+			cart:    []types.CartItem{{Price: 1e17, Quantity: "1"}},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {

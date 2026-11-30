@@ -77,6 +77,14 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Bind the exact cart contents, not just the total: otherwise a customer
+	// could pay for one basket and confirm a different basket of equal value.
+	fingerprint, err := cartFingerprint(cart)
+	if err != nil {
+		http.Error(w, "Invalid cart.", http.StatusBadRequest)
+		return
+	}
+
 	secret := os.Getenv("STRIPE_SECRET")
 	if secret == "" {
 		log.Print("paymentintent: STRIPE_SECRET is not configured")
@@ -88,10 +96,11 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 	params := &stripe.PaymentIntentParams{
 		Amount:   stripe.Int64(amountPence),
 		Currency: stripe.String(string(stripe.CurrencyGBP)),
-		// Bind the intent to this session so it cannot be replayed by another
-		// user when the cart is cleared after payment.
+		// Bind the intent to this session and to these exact items so it cannot
+		// be replayed by another user or used to order a different cart.
 		Metadata: map[string]string{
 			"session": funcs.SessionKeyHash(keyString),
+			"cart":    fingerprint,
 		},
 	}
 	result, err := paymentintent.New(params)
