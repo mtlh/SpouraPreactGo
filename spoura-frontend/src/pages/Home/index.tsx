@@ -53,8 +53,22 @@ export function Home() {
 	return (
 		<>
 			{/* Hero Section */}
-			<div class="hero bg-fixed bg-center bg-cover" style={{ backgroundImage: `url(${homeBanner})`, minHeight: '100vh' }}>
-				<div class="hero-content grid grid-cols-1 md:grid-cols-2 lg:flex-row-reverse">
+			<div class="hero relative overflow-hidden bg-gray-900 min-h-[100svh]">
+				{/*
+					A real <img> (instead of a CSS background) is discoverable by the preload
+					scanner and can be given high fetch priority, which is what the LCP needs.
+					It is decorative: the heading next to it carries the meaning.
+				*/}
+				<img
+					src={homeBanner}
+					alt=""
+					width={1920}
+					height={1280}
+					fetchpriority="high"
+					decoding="async"
+					class="absolute inset-0 w-full h-full object-cover"
+				/>
+				<div class="hero-content relative grid grid-cols-1 md:grid-cols-2 lg:flex-row-reverse">
 					<div class="p-10 ml-2 rounded-3xl bg-white/2 backdrop-blur-md border border-white/20 relative flex flex-col justify-between min-h-[400px]">
 						<div>
 							<h1 class="mb-5 text-5xl font-bold">Welcome to <em class="font-extrabold text-transparent text-7xl md:text-9xl bg-clip-text bg-gradient-to-r from-blue-500 to-blue-900">SPOURA</em></h1>

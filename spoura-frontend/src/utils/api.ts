@@ -1,5 +1,12 @@
-// Centralized API URL constants
-export const API_BASE_URL = 'https://spoura-go-api.vercel.app/api';
+// Centralized API URL constants.
+//
+// VITE_API_BASE_URL lets a deployment point at the API directly (or at a same-origin
+// proxy); the default keeps the existing hosted API working without configuration.
+const DEFAULT_API_BASE_URL = 'https://spoura-go-api.vercel.app/api';
+
+export const API_BASE_URL = (
+    import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+).replace(/\/+$/, '');
 
 export const API_ENDPOINTS = {
     product: (slug: string) => `${API_BASE_URL}/product/${slug}`,

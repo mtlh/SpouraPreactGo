@@ -4,6 +4,8 @@ import { FavouriteToggle } from "../../components/FavouriteToggle";
 import { AddToCart } from "../../components/CartAction";
 import { LoadingSpinner, LoadingSpinnerCenter } from "../../components/LoadingSpinner";
 import ProductReusable from "../../components/Product";
+import { API_ENDPOINTS } from "../../utils/api";
+import { updateCart, updateFavourites } from "../../utils/user";
 
 export function Product ({user, setUser, loading, path}: {user: any, setUser: any, loading?: boolean, path?: string}) {
 	const [productData, setProductData] = useState(null);
@@ -182,7 +184,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
 
         if (!urlslug) return;
 
-        fetch('https://spoura-go-api.vercel.app/api/product/' + urlslug)
+        fetch(API_ENDPOINTS.product(urlslug))
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');
@@ -203,7 +205,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
     // Fetch related products from the same brand
     useEffect(() => {
         if (productData?.Brand) {
-            fetch('https://spoura-go-api.vercel.app/api/brand/' + productData.Brand.toLowerCase())
+            fetch(API_ENDPOINTS.brand(productData.Brand.toLowerCase()))
                 .then(response => response.ok ? response.json() : null)
                 .then(data => {
                     if (data?.products && data.products.length > 0) {
@@ -220,7 +222,7 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
     // Fetch similar products - same brand (first 2 slots) + different brands
     useEffect(() => {
         if (productData?.Type && productData?.Brand) {
-            fetch('https://spoura-go-api.vercel.app/api/shop/?type=' + productData.Type + '&sort=any')
+            fetch(API_ENDPOINTS.shop(`?type=${productData.Type}&sort=any`))
                 .then(response => response.ok ? response.json() : null)
                 .then(data => {
                     if (data?.products) {
@@ -855,18 +857,3 @@ export function Product ({user, setUser, loading, path}: {user: any, setUser: an
 		</>
 	);
   };
-
-export const updateFavourites = (newFavourites: any, setUser: any) => {
-    setUser((prevUser: any) => ({
-        ...prevUser,
-        Favourites: newFavourites,
-    }));
-};
-
-export const updateCart = (newCart: any, setUser: any, setAddCartLoading: any) => {
-    setUser((prevUser: any) => ({
-        ...prevUser,
-        Cart: newCart,
-    }));
-    setAddCartLoading(false);
-};

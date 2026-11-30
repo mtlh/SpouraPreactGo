@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { UserProp } from "../../components/types";
-import { updateCart } from "../Product";
+import { updateCart } from "../../utils/user";
 import { RemoveFromCart } from "../../components/CartAction";
 
 export function Cart ({user, setuser}: UserProp) {
