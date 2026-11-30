@@ -18,7 +18,7 @@ export function Cart ({user, setuser}: UserProp) {
             // @ts-ignore
             count += parseInt(user.Cart[x].quantity);
 		}
-		setSubtotal(runningtotal);
+		setSubtotal(Math.round(runningtotal * 100) / 100);
         setItemCount(count);
 	}, [user]);
 

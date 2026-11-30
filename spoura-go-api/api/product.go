@@ -14,47 +14,67 @@ import (
 func BrandHandler(w http.ResponseWriter, r *http.Request, brandSlug string) {
 	db := db.InitDB()
 
-	productChan := make(chan []types.Product)
-	collectionChan := make(chan []types.BrandCollection)
-	brandChan := make(chan types.Brand)
+	type productResult struct {
+		products []types.Product
+		err      error
+	}
+	type collectionResult struct {
+		collections []types.BrandCollection
+		err         error
+	}
+	type brandResult struct {
+		brand types.Brand
+		err   error
+	}
+
+	// Buffered channels ensure the goroutines can always finish even if the
+	// handler returns early. Results travel over the channels instead of the
+	// goroutines writing to the ResponseWriter, which is not safe to do
+	// concurrently.
+	productChan := make(chan productResult, 1)
+	collectionChan := make(chan collectionResult, 1)
+	brandChan := make(chan brandResult, 1)
 
 	go func() {
 		products, err := funcs.GetProducts(db, brandSlug)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		productChan <- products
+		productChan <- productResult{products: products, err: err}
 	}()
 
 	go func() {
 		collections, err := funcs.GetCollection(db, brandSlug)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		collectionChan <- collections
+		collectionChan <- collectionResult{collections: collections, err: err}
 	}()
 
 	go func() {
-		brand, err := funcs.GetBrand(db, brandSlug)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-		brandChan <- brand
+		loadedBrand, err := funcs.GetBrand(db, brandSlug)
+		brandChan <- brandResult{brand: loadedBrand, err: err}
 	}()
 
 	// Wait for all goroutines to finish and receive results
-	products := <-productChan
-	collections := <-collectionChan
-	brand := <-brandChan
+	productRes := <-productChan
+	collectionRes := <-collectionChan
+	brandRes := <-brandChan
 
-	brand.Products = products
-	brand.Collection = collections
+	if productRes.err != nil {
+		funcs.ServerError(w, "brand: product query failed", productRes.err)
+		return
+	}
+	if collectionRes.err != nil {
+		funcs.ServerError(w, "brand: collection query failed", collectionRes.err)
+		return
+	}
+	if brandRes.err != nil {
+		funcs.ServerError(w, "brand: brand query failed", brandRes.err)
+		return
+	}
+
+	brand := brandRes.brand
+	brand.Products = productRes.products
+	brand.Collection = collectionRes.collections
 
 	jsonData, err := json.Marshal(brand)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 
@@ -95,7 +115,7 @@ func ProductHandler(w http.ResponseWriter, r *http.Request, urlslug string) {
 	db := db.InitDB()
 	rows, err := db.Query("SELECT * FROM Product WHERE urlslug = ?", urlslug)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 	defer rows.Close()
@@ -107,19 +127,19 @@ func ProductHandler(w http.ResponseWriter, r *http.Request, urlslug string) {
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
 			&product.Type, &product.Description); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "product", err)
 			return
 		}
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 
 	jsonData, err := json.Marshal(product)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 
@@ -137,7 +157,7 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 	db := db.InitDB()
 	rows, err := db.Query("SELECT name, description, imgURL, urlslug FROM Collection WHERE urlslug = ?", collectionSlug)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 	defer rows.Close()
@@ -147,19 +167,19 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 		if err := rows.Scan(
 			&collection.Name, &collection.Description,
 			&collection.ImgURL, &collection.URLSlug); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "product", err)
 			return
 		}
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 
 	rows, err = db.Query("SELECT * FROM Product WHERE collection = ?", collectionSlug)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 	defer rows.Close()
@@ -172,14 +192,14 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
 			&product.Type, &product.Description); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "product", err)
 			return
 		}
 		products = append(products, product)
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 
@@ -187,7 +207,7 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 
 	jsonData, err := json.Marshal(collection)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "product", err)
 		return
 	}
 

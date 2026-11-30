@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"spoura/db"
 	"spoura/funcs"
@@ -19,91 +20,119 @@ func FavouriteHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
 	parts := strings.Split(r.URL.Path, "/")
-	keyString := strings.Join(parts[4:], "/")
 
-	if len(parts) < 3 {
+	// /api/favourite/{product}/{key}
+	if len(parts) < 5 {
 		http.Error(w, "URL not structured correctly -> follow /api/favourite/product/key", http.StatusBadRequest)
 		return
 	}
 
-	if keyString[len(keyString)-1] != '=' {
-		keyString += "="
+	productSlug := funcs.CleanString(parts[3])
+	if productSlug == "" {
+		http.Error(w, "Product not given", http.StatusBadRequest)
+		return
 	}
-	keyString, err := funcs.DecryptWithPrivateKey(keyString)
+
+	keyString, err := funcs.SessionKeyFromPath(parts, 4)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusOK)
+		http.Error(w, "Invalid session.", http.StatusUnauthorized)
 		return
 	}
 
 	db := db.InitDB()
+
 	rows, err := db.Query("SELECT User.id, User.favourites FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("favourite: session lookup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+	defer rows.Close()
 
 	var favouritesJSON string
 	var userID int
 	var favourites []types.FavouriteItem
+	found := false
 	for rows.Next() {
 		if err := rows.Scan(&userID, &favouritesJSON); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			log.Print("favourite: session scan failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 		json.Unmarshal([]byte(favouritesJSON), &favourites)
+		found = true
 	}
-	defer rows.Close()
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("favourite: session rows failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	rows, err = db.Query("SELECT Name, Price, URLSlug, ImgURL FROM Product WHERE urlslug = ?", parts[3])
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if !found {
+		http.Error(w, "Invalid session.", http.StatusUnauthorized)
 		return
 	}
+
+	rows, err = db.Query("SELECT Name, Price, URLSlug, ImgURL FROM Product WHERE urlslug = ?", productSlug)
+	if err != nil {
+		log.Print("favourite: product lookup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
 
 	var NewItem types.FavouriteItem
+	productFound := false
 	for rows.Next() {
 		if err := rows.Scan(&NewItem.Name, &NewItem.Price, &NewItem.URLslug, &NewItem.ImgURL); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			log.Print("favourite: product scan failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
+		productFound = true
 	}
-	defer rows.Close()
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("favourite: product rows failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	// Check if product exists and remove it if exists
+	if !productFound {
+		http.Error(w, "Product not found", http.StatusNotFound)
+		return
+	}
+
+	// Remove the product if it is already a favourite, otherwise add it.
 	favourites2 := favourites
 	didremove := false
 	for i, item := range favourites {
-		if item.URLslug == parts[3] {
+		if item.URLslug == NewItem.URLslug {
 			favourites2 = append(favourites[:i], favourites[i+1:]...)
 			didremove = true
 			break
 		}
 	}
 
-	// Append newest product
-	if len(favourites) == len(favourites2) && !didremove {
+	if !didremove {
 		favourites2 = append(favourites2, NewItem)
+	}
+
+	if favourites2 == nil {
+		favourites2 = []types.FavouriteItem{}
 	}
 
 	jsonData, err := json.Marshal(favourites2)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("favourite: response encoding failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	_, err = db.Exec("UPDATE User SET favourites = ? WHERE id = ?", jsonData, userID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if _, err = db.Exec("UPDATE User SET favourites = ? WHERE id = ?", jsonData, userID); err != nil {
+		log.Print("favourite: update failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { UserProp } from "../../components/types";
 import { TargetedEvent } from "preact/compat";
-import { getCookiesWithValue } from "../../components/Auth";
+import { getCookiesWithValue, setSessionCookie, clearSessionCookie } from "../../components/Auth";
 import { API_ENDPOINTS } from "../../utils/api";
 import { profileBanner } from "../../utils/images";
 
@@ -12,30 +12,32 @@ export default function Profile({user, setuser}: UserProp) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [order, setOrder] = useState([]);
-  if (user.Email && user.Email !== "null") {
-    useEffect(() => {
-      fetch(API_ENDPOINTS.user.order, (
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: "abc",
-            password: "abc",
-            session: getCookiesWithValue("spoura_session")
-          })
-        }
-      ))
-      .then((response) => response.json())
-      .then((data) => {
-        setOrder(data);
-      })
-      .catch((error) => {
-        console.error(error);
-      });
-    }, []);
-  }
+  useEffect(() => {
+    if (!user.Email || user.Email === "null") {
+      setOrder([]);
+      return;
+    }
+    fetch(API_ENDPOINTS.user.order, (
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: "abc",
+          password: "abc",
+          session: getCookiesWithValue("spoura_session")
+        })
+      }
+    ))
+    .then((response) => response.json())
+    .then((data) => {
+      setOrder(data);
+    })
+    .catch((error) => {
+      console.error(error);
+    });
+  }, [user.Email]);
 
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
@@ -58,10 +60,13 @@ export default function Profile({user, setuser}: UserProp) {
         session: getCookiesWithValue("spoura_session")
       }),
     })
-    .then((response) => response.text())
-    .then((data) => {
+    .then(async (response) => {
+      const newSession = response.headers.get("X-Session-Key");
+      const data = await response.text();
       setIsLoading(false);
       if (data === "Signed up.") {
+        // The backend rotates the key after authentication.
+        if (newSession) setSessionCookie(newSession);
         location.reload();
       } else {
         setErrorMessage(data);
@@ -89,10 +94,13 @@ export default function Profile({user, setuser}: UserProp) {
         session: getCookiesWithValue("spoura_session")
       })
     })
-    .then((response) => response.text())
-    .then((data) => {
+    .then(async (response) => {
+      const newSession = response.headers.get("X-Session-Key");
+      const data = await response.text();
       setIsLoading(false);
       if (data === "Logged in.") {
+        // The backend rotates the key on login to prevent session fixation.
+        if (newSession) setSessionCookie(newSession);
         location.reload();
       } else {
         setErrorMessage(data);
@@ -117,9 +125,11 @@ export default function Profile({user, setuser}: UserProp) {
         session: getCookiesWithValue("spoura_session")
       })
     })
-    .then((response) => response.text())
-    .then((data) => {
+    .then(async (response) => {
+      const data = await response.text();
       if (data === "Logged out.") {
+        // The session row is deleted server side, so drop the stale cookie.
+        clearSessionCookie();
         location.reload();
       } else {
         setErrorMessage(data);

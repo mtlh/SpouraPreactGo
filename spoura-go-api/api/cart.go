@@ -2,16 +2,20 @@ package api
 
 import (
 	"encoding/json"
-	"strconv"
-
-	// "log"
+	"log"
 	"net/http"
 	"spoura/db"
 	"spoura/funcs"
 	"spoura/types"
+	"strconv"
 	"strings"
 
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
+)
+
+const (
+	maxCartQuantity = 10
+	maxShoeSize     = 99
 )
 
 // Process session key if given, return user object
@@ -23,82 +27,117 @@ func CartHandler(w http.ResponseWriter, r *http.Request) {
 
 	parts := strings.Split(r.URL.Path, "/")
 
-	doremove := true
-	if parts[3] == "add" {
-		doremove = false
-	}
-
-	keyString := strings.Join(parts[7:], "/")
-
-	if len(parts) < 7 {
+	// /api/cart/{add|remove}/{product}/{quantity}/{size}/{key}
+	if len(parts) < 8 {
 		http.Error(w, "URL not structured correctly -> follow /api/cart/method/product/quantity/size/key", http.StatusBadRequest)
 		return
 	}
 
-	// log.Print(keyString)
-	if keyString[len(keyString)-1] != '=' {
-		keyString += "="
+	doremove := true
+	switch parts[3] {
+	case "add":
+		doremove = false
+	case "remove":
+		doremove = true
+	default:
+		http.Error(w, "Unknown cart method -> use add or remove", http.StatusBadRequest)
+		return
 	}
-	keyString, err := funcs.DecryptWithPrivateKey(keyString)
+
+	productSlug := funcs.CleanString(parts[4])
+	if productSlug == "" {
+		http.Error(w, "Product not given", http.StatusBadRequest)
+		return
+	}
+
+	quantity := funcs.NumberOnly(parts[5])
+	if quantity < 1 || quantity > maxCartQuantity {
+		http.Error(w, "Invalid quantity", http.StatusBadRequest)
+		return
+	}
+
+	size := funcs.NumberOnly(parts[6])
+	if size < 1 || size > maxShoeSize {
+		http.Error(w, "Invalid size", http.StatusBadRequest)
+		return
+	}
+
+	keyString, err := funcs.SessionKeyFromPath(parts, 7)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusOK)
+		http.Error(w, "Invalid session.", http.StatusUnauthorized)
 		return
 	}
 
 	db := db.InitDB()
+
 	rows, err := db.Query("SELECT User.id, User.cart FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("cart: session lookup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+	defer rows.Close()
 
 	var cartJSON string
 	var userID int
 	var cart []types.CartItem
+	found := false
 	for rows.Next() {
 		if err := rows.Scan(&userID, &cartJSON); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			log.Print("cart: session scan failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 		json.Unmarshal([]byte(cartJSON), &cart)
+		found = true
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Print("cart: session rows failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if !found {
+		http.Error(w, "Invalid session.", http.StatusUnauthorized)
+		return
+	}
+
+	rows, err = db.Query("SELECT Name, Price, URLSlug, ImgURL FROM Product WHERE urlslug = ?", productSlug)
+	if err != nil {
+		log.Print("cart: product lookup failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
 	}
 	defer rows.Close()
 
-	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+	NewItem := types.CartItem{
+		Size:     strconv.Itoa(size),
+		Quantity: strconv.Itoa(quantity),
 	}
-
-	rows, err = db.Query("SELECT Name, Price, URLSlug, ImgURL FROM Product WHERE urlslug = ?", parts[4])
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	var NewItem types.CartItem
-	// log.Print("NewItem Size:", funcs.NumberOnly(parts[6]))
-	// log.Print("NewItem Quantity:", funcs.NumberOnly(parts[5]))
-	NewItem.Size = strconv.Itoa(funcs.NumberOnly(parts[6]))
-	NewItem.Quantity = strconv.Itoa(funcs.NumberOnly(parts[5]))
+	productFound := false
 	for rows.Next() {
 		if err := rows.Scan(&NewItem.Name, &NewItem.Price, &NewItem.URLslug, &NewItem.ImgURL); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			log.Print("cart: product scan failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
+		productFound = true
 	}
-	defer rows.Close()
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("cart: product rows failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if !productFound {
+		http.Error(w, "Product not found", http.StatusNotFound)
 		return
 	}
 
 	if doremove {
 		for i, item := range cart {
-			// log.Print(item, NewItem)
-			// log.Print(item.URLslug, NewItem.URLslug)
-			// log.Print(item.Quantity, NewItem.Quantity)
-			// log.Print(item.Size, NewItem.Size)
 			if item.URLslug == NewItem.URLslug && item.Quantity == NewItem.Quantity && item.Size == NewItem.Size {
 				cart = append(cart[:i], cart[i+1:]...)
 				break
@@ -108,15 +147,20 @@ func CartHandler(w http.ResponseWriter, r *http.Request) {
 		cart = append(cart, NewItem)
 	}
 
+	if cart == nil {
+		cart = []types.CartItem{}
+	}
+
 	jsonData, err := json.Marshal(cart)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Print("cart: response encoding failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	_, err = db.Exec("UPDATE User SET cart = ? WHERE id = ?", jsonData, userID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if _, err = db.Exec("UPDATE User SET cart = ? WHERE id = ?", jsonData, userID); err != nil {
+		log.Print("cart: update failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 

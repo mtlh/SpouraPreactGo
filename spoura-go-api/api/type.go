@@ -28,7 +28,7 @@ func TypeHandler(w http.ResponseWriter, r *http.Request) {
 	db := db.InitDB()
 	rows, err := db.Query("SELECT imgurl, name, price, urlslug, brand, collection, type FROM Product WHERE type = ? ORDER BY RANDOM() LIMIT 3", typeString)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "type", err)
 		return
 	}
 	defer rows.Close()
@@ -41,20 +41,20 @@ func TypeHandler(w http.ResponseWriter, r *http.Request) {
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
 			&product.Type); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			funcs.ServerError(w, "type", err)
 			return
 		}
 		products = append(products, product)
 	}
 
 	if err := rows.Err(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "type", err)
 		return
 	}
 
 	jsonData, err := json.Marshal(products)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		funcs.ServerError(w, "type", err)
 		return
 	}
 
