@@ -40,6 +40,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid session.", http.StatusUnauthorized)
 		return
 	}
+	sessionHash := funcs.SessionKeyHash(keyString)
 
 	// A successful redirect on the frontend is not proof of payment: the query
 	// string is fully client controlled. Orders are only recorded after the
@@ -57,14 +58,20 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	db := db.InitDB()
 
 	// The unique primary key on ConsumedIntent is the atomic gate used below.
+	// sessionhash records which session consumed the intent so a retry from a
+	// different session cannot be reported as that session's success.
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS ConsumedIntent (
 		intentid VARCHAR(64) PRIMARY KEY,
+		sessionhash VARCHAR(64) NOT NULL DEFAULT '',
 		consumed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)`); err != nil {
 		log.Print("clearcart: consumed intent table setup failed:", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+	// Best-effort upgrade for a table created by an earlier build. The error is
+	// expected when the column already exists.
+	_, _ = db.Exec("ALTER TABLE ConsumedIntent ADD COLUMN sessionhash VARCHAR(64) NOT NULL DEFAULT ''")
 
 	rows, err := db.Query("SELECT User.id, User.cart FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
 	if err != nil {
@@ -104,7 +111,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		// harmless retry (for example a refresh in a new tab) and the order was
 		// already recorded.
 		var existing string
-		err := db.QueryRow("SELECT intentid FROM ConsumedIntent WHERE intentid = ?", paymentIntentID).Scan(&existing)
+		err := db.QueryRow("SELECT intentid FROM ConsumedIntent WHERE intentid = ? AND sessionhash = ?", paymentIntentID, sessionHash).Scan(&existing)
 		if err == nil {
 			w.Header().Set("Content-Type", "text/plain")
 			w.WriteHeader(http.StatusOK)
@@ -158,7 +165,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	// only the total would let a customer pay for one basket and order another
 	// of equal value.
 	if intent.Metadata == nil ||
-		intent.Metadata["session"] != funcs.SessionKeyHash(keyString) ||
+		intent.Metadata["session"] != sessionHash ||
 		intent.Metadata["cart"] != fingerprint {
 		http.Error(w, "Payment does not match the current cart.", http.StatusUnprocessableEntity)
 		return
@@ -182,7 +189,7 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	result, err := tx.Exec("INSERT OR IGNORE INTO ConsumedIntent (intentid) VALUES (?)", intent.ID)
+	result, err := tx.Exec("INSERT OR IGNORE INTO ConsumedIntent (intentid, sessionhash) VALUES (?, ?)", intent.ID, sessionHash)
 	if err != nil {
 		log.Print("clearcart: consumed intent insert failed:", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

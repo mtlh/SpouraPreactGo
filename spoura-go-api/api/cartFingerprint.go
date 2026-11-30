@@ -10,6 +10,15 @@ import (
 	"strings"
 )
 
+// writeFingerprintField writes a self-delimiting field: its byte length, a
+// colon, then the exact bytes. This prevents values containing the separators
+// (or newlines) from producing the same encoding as a different field split.
+func writeFingerprintField(b *strings.Builder, value string) {
+	b.WriteString(strconv.Itoa(len(value)))
+	b.WriteByte(':')
+	b.WriteString(value)
+}
+
 // cartFingerprint returns a stable digest of the items that make up an order.
 // It is stored in the PaymentIntent metadata so confirmation can prove the
 // cart was not swapped for different products with the same total.
@@ -24,17 +33,26 @@ func cartFingerprint(cart []types.CartItem) (string, error) {
 			return "", errInvalidCartItem
 		}
 
-		// Normalise quantity and price so formatting differences cannot change
-		// the digest for the same order.
-		lines = append(lines, strings.Join([]string{
-			item.URLslug,
-			item.Size,
-			strconv.Itoa(quantity),
-			strconv.FormatInt(int64(math.Round(item.Price*100)), 10),
-		}, "|"))
+		var line strings.Builder
+		writeFingerprintField(&line, item.URLslug)
+		writeFingerprintField(&line, item.Size)
+		writeFingerprintField(&line, strconv.Itoa(quantity))
+		writeFingerprintField(&line, strconv.FormatInt(int64(math.Round(item.Price*100)), 10))
+		lines = append(lines, line.String())
 	}
 
+	// Sorting makes the digest independent of cart order. The count and each
+	// line length are part of the encoding, so concatenation is unambiguous.
 	sort.Strings(lines)
-	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
+	var canonical strings.Builder
+	canonical.WriteString(strconv.Itoa(len(lines)))
+	canonical.WriteByte(';')
+	for _, line := range lines {
+		canonical.WriteString(strconv.Itoa(len(line)))
+		canonical.WriteByte(':')
+		canonical.WriteString(line)
+	}
+
+	sum := sha256.Sum256([]byte(canonical.String()))
 	return hex.EncodeToString(sum[:]), nil
 }

@@ -72,6 +72,42 @@ func TestCartFingerprintDistinguishesEqualTotals(t *testing.T) {
 	}
 }
 
+func TestCartFingerprintRejectsAmbiguousEncoding(t *testing.T) {
+	cases := [][2][]types.CartItem{
+		{
+			{{URLslug: "a|b", Size: "1", Quantity: "1", Price: 1}},
+			{{URLslug: "a", Size: "b|1", Quantity: "1", Price: 1}},
+		},
+		{
+			{{URLslug: "a\nb", Size: "1", Quantity: "1", Price: 1}},
+			{{URLslug: "a", Size: "b\n1", Quantity: "1", Price: 1}},
+		},
+		{
+			{{URLslug: "a:1", Size: "2", Quantity: "1", Price: 1}},
+			{{URLslug: "a", Size: "1:2", Quantity: "1", Price: 1}},
+		},
+		{
+			// Different field splits of the same concatenated digits.
+			{{URLslug: "a", Size: "1", Quantity: "2", Price: 1}},
+			{{URLslug: "a", Size: "12", Quantity: "1", Price: 1}},
+		},
+	}
+
+	for i, pair := range cases {
+		a, err := cartFingerprint(pair[0])
+		if err != nil {
+			t.Fatalf("case %d: fingerprint a failed: %v", i, err)
+		}
+		b, err := cartFingerprint(pair[1])
+		if err != nil {
+			t.Fatalf("case %d: fingerprint b failed: %v", i, err)
+		}
+		if a == b {
+			t.Errorf("case %d: ambiguous field values produced the same fingerprint", i)
+		}
+	}
+}
+
 func TestCartFingerprintRejectsInvalidItems(t *testing.T) {
 	cases := []types.CartItem{
 		{URLslug: "shoe-a", Size: "9", Quantity: "0", Price: 10},
