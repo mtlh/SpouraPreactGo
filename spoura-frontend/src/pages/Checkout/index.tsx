@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { UserOnlyProp } from "../../components/types";
 import { PaymentElement, Elements, useStripe, useElements } from "@stripe/react-stripe-js";
-import {loadStripe} from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
 import { getCookiesWithValue } from "../../components/Auth";
 import { API_ENDPOINTS } from "../../utils/api";
 
@@ -9,20 +9,51 @@ const stripePromise = loadStripe('pk_test_51MLTm6IF7mOcWg9ksTJrtLiO1hxVrMOai2ZoL
 
 export function Checkout ({user}: UserOnlyProp) {
 
-    const [clientSecret, setClientSecret] = useState(null);
+    const [clientSecret, setClientSecret] = useState<string | null>(null);
     const [cartTotal, setCartTotal] = useState<number>(0);
     const [itemCount, setItemCount] = useState<number>(0);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         const getOptions = async () => {
-            const result = await fetch(API_ENDPOINTS.paymentIntent(getCookiesWithValue("spoura_session")));
-            const json = await result.json();
-            setClientSecret(json.clientSecret);
-            setCartTotal(json.cartTotal);
-            setItemCount(json.itemCount);
+            const session = getCookiesWithValue("spoura_session");
+            if (!session) {
+                setError("Your session has expired. Please return to your cart.");
+                return;
+            }
+
+            try {
+                const result = await fetch(API_ENDPOINTS.paymentIntent(session));
+                if (!result.ok) {
+                    // An empty or invalid cart now returns 400 instead of minting
+                    // a payment intent for the wrong amount.
+                    const message = (await result.text()).trim();
+                    setError(message || "Unable to start checkout.");
+                    return;
+                }
+                const json = await result.json();
+                setClientSecret(json.clientSecret);
+                setCartTotal(json.cartTotal);
+                setItemCount(json.itemCount);
+            } catch (e) {
+                console.error("Unable to start checkout:", e);
+                setError("Unable to start checkout. Please try again.");
+            }
         }
         getOptions();
     }, []);
+
+    if (error) {
+        return (
+            <div class="max-w-7xl m-auto pt-8 min-h-screen gap-6">
+                <div class="relative p-2 justify-center text-center">
+                    <h1 class="text-center font-extrabold text-transparent text-3xl bg-clip-text bg-gradient-to-r from-blue-500 to-blue-900">Checkout Unavailable</h1>
+                    <p class="text-lg my-4">{error}</p>
+                    <a href="/cart"><h2 class="text-center my-2 font-base underline text-xl hover:scale-110 transition ease-in-out delay-15 duration-300">Back to cart</h2></a>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <>
@@ -33,7 +64,7 @@ export function Checkout ({user}: UserOnlyProp) {
                     :
                         <h1 class="text-center font-extrabold text-transparent text-3xl bg-clip-text bg-gradient-to-r from-blue-500 to-blue-900">Checkout - 0 Item(s)</h1>
                     }
-                    <p class="text-2xl my-2 m-auto text-center">Subtotal: £{cartTotal}</p>
+                    <p class="text-2xl my-2 m-auto text-center">Total: £{cartTotal.toFixed(2)}</p>
                     <a href="/cart"><h2 class="text-center my-2 font-base underline text-xl hover:scale-110 transition ease-in-out delay-15 duration-300" >Back to cart</h2></a>
                 </div>
                 <div class="relative p-2 justify-center">

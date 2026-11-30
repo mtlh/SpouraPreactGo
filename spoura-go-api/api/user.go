@@ -1,7 +1,9 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -16,11 +18,39 @@ import (
 // maximum size of a request body handled by this endpoint
 const maxUserRequestBody = 1 << 20 // 1 MiB
 
+var errSessionNotFound = errors.New("session not found")
+
+// rotateSession replaces the client's session key after authentication so a
+// key planted before login cannot be reused afterwards (session fixation). It
+// returns the encrypted replacement to hand back to the client.
+func rotateSession(database *sql.DB, oldKey string, userID int) (string, error) {
+	newKey, err := funcs.GenerateRandomString(sessionKeyLength)
+	if err != nil {
+		return "", err
+	}
+
+	result, err := database.Exec("UPDATE Session SET key = ?, userid = ? WHERE key = ?", newKey, userID, oldKey)
+	if err != nil {
+		return "", err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return "", err
+	}
+	if affected == 0 {
+		return "", errSessionNotFound
+	}
+
+	return funcs.EncryptWithPrivateKey(newKey)
+}
+
 // Process session key if given, return user object
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "POST")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	w.Header().Set("Access-Control-Expose-Headers", "X-Session-Key")
 
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(http.StatusOK)
@@ -181,7 +211,16 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 		return
 	}
 	if emailExists {
-		http.Error(w, "User already exists.", http.StatusConflict)
+		// Do not reveal whether an address is registered: reply exactly as we
+		// would for a new address without touching the existing account. Run a
+		// bcrypt hash so the response time does not distinguish the two paths.
+		if _, err := funcs.Encrypt(password); err != nil {
+			log.Print("signup: dummy password hashing failed:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Signed up."))
 		return
 	}
 
@@ -236,6 +275,17 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 		return
 	}
 
+	encryptedSession, err := rotateSession(db, session, user.ID)
+	if err != nil {
+		if errors.Is(err, errSessionNotFound) {
+			http.Error(w, "Invalid session.", http.StatusUnauthorized)
+			return
+		}
+		log.Print("signup: session rotation failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("X-Session-Key", encryptedSession)
 	funcs.SetPrivateNoStore(w)
 
 	w.WriteHeader(http.StatusOK)
@@ -286,12 +336,19 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 		return
 	}
 
-	// Update session with user id
-	if _, err := db.Exec("UPDATE Session SET userid = ? WHERE key = ?", user.ID, session); err != nil {
-		log.Print("login: session update failed:", err)
+	// Rotate the session key on login so a session key planted before
+	// authentication cannot be used afterwards.
+	encryptedSession, err := rotateSession(db, session, user.ID)
+	if err != nil {
+		if errors.Is(err, errSessionNotFound) {
+			http.Error(w, "Invalid session.", http.StatusUnauthorized)
+			return
+		}
+		log.Print("login: session rotation failed:", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+	w.Header().Set("X-Session-Key", encryptedSession)
 
 	funcs.SetPrivateNoStore(w)
 
@@ -303,8 +360,10 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request, session string) {
 	db := db.InitDB()
 	funcs.SetPrivateNoStore(w)
 
-	if _, err := db.Exec("UPDATE Session SET userid = ? WHERE key = ?", nil, session); err != nil {
-		log.Print("logout: session update failed:", err)
+	// Delete the session rather than only detaching the user so the key cannot
+	// be reused at all after logout.
+	if _, err := db.Exec("DELETE FROM Session WHERE key = ?", session); err != nil {
+		log.Print("logout: session delete failed:", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}

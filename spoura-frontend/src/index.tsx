@@ -45,14 +45,16 @@ export function App() {
 		const fetchUser = async () => {
 		try {
 			const userData = await AuthWrapper();
-			setUser({
-				ID: userData["ID"],
-				Nickname: userData["Nickname"],
-				Cart: userData["Cart"],
-				Favourites: userData["Favourites"],
-				Email: userData["Email"],
-				Autocomplete: userData["Autocomplete"]
-			});
+			if (userData) {
+				setUser({
+					ID: userData["ID"],
+					Nickname: userData["Nickname"],
+					Cart: userData["Cart"],
+					Favourites: userData["Favourites"],
+					Email: userData["Email"],
+					Autocomplete: userData["Autocomplete"]
+				});
+			}
 		} catch (error) {
 			console.error('Authentication failed:', error);
 		} finally {

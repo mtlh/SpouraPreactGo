@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"os"
 
 	"golang.org/x/crypto/bcrypt"
@@ -78,17 +77,25 @@ func DecryptWithPrivateKey(encryptedData string) (string, error) {
 	return decryptedString, nil
 }
 
-func GenerateRandomString(length int) string {
-	bytesNeeded := (length * 6) / 8
-	randomBytes := make([]byte, bytesNeeded)
-	_, err := rand.Read(randomBytes)
-	if err != nil {
-		fmt.Printf("Cannot create random string...")
-	}
-	randomStr := base64.URLEncoding.EncodeToString(randomBytes)
-	if len(randomStr) > length {
-		randomStr = randomStr[:length]
+// GenerateRandomString returns a cryptographically random URL-safe string of
+// the requested length. It returns an error instead of silently continuing if
+// the system random source fails, because session keys must never be weak.
+func GenerateRandomString(length int) (string, error) {
+	if length <= 0 {
+		return "", errors.New("length must be greater than zero")
 	}
 
-	return randomStr
+	// base64 expands by 4/3, so request enough bytes to cover the length.
+	bytesNeeded := (length*6)/8 + 1
+	randomBytes := make([]byte, bytesNeeded)
+	if _, err := rand.Read(randomBytes); err != nil {
+		return "", err
+	}
+
+	randomStr := base64.RawURLEncoding.EncodeToString(randomBytes)
+	if len(randomStr) < length {
+		return "", errors.New("failed to generate random string of requested length")
+	}
+
+	return randomStr[:length], nil
 }

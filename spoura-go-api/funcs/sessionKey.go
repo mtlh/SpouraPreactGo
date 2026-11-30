@@ -1,6 +1,8 @@
 package funcs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strings"
 )
@@ -15,15 +17,18 @@ var (
 
 // DecryptSessionKey decrypts a session key supplied by a client.
 // Base64 padding is often stripped when the key travels through a URL, so it is
-// restored before decoding. Errors are collapsed into ErrInvalidSessionKey to
-// avoid leaking details about the server key or the encrypted payload.
+// restored before decoding. The number of missing pad bytes must be computed
+// from the input length: a payload whose length is already a multiple of four
+// (for example a 60 byte AES-GCM blob) must not gain a stray "=". Errors are
+// collapsed into ErrInvalidSessionKey to avoid leaking details about the server
+// key or the encrypted payload.
 func DecryptSessionKey(raw string) (string, error) {
 	if raw == "" {
 		return "", ErrMissingSessionKey
 	}
 
-	if !strings.HasSuffix(raw, "=") {
-		raw += "="
+	if remainder := len(raw) % 4; remainder != 0 {
+		raw += strings.Repeat("=", 4-remainder)
 	}
 
 	key, err := DecryptWithPrivateKey(raw)
@@ -58,4 +63,12 @@ func ValidatePassword(password string) error {
 		return errors.New("Password must be at most 72 characters.")
 	}
 	return nil
+}
+
+// SessionKeyHash returns a stable, non-reversible identifier for a decrypted
+// session key. It can be stored in services that must not hold the raw key,
+// such as payment metadata.
+func SessionKeyHash(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
 }
