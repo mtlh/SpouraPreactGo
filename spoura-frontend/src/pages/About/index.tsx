@@ -234,7 +234,7 @@ export function About() {
                             <div className="card-body items-center text-center">
                                 <h3 className="card-title text-xl font-bold">Matthew Harvey</h3>
                                 <p className="text-primary font-medium">Developer</p>
-                                <p className="text-base-content/60 mt-2">
+                                <p className="text-base-content/70 mt-2">
                                     Passionate developer building exceptional digital experiences.
                                 </p>
                                 <div className="flex gap-4 mt-4">

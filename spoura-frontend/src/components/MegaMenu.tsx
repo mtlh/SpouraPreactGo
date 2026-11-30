@@ -35,12 +35,12 @@ export const MegaMenu: FunctionComponent<MegaMenuProps> = ({
     const shopType = typeChar || getTypeChar(title);
 
     return (
-        <div className="p-6 mega-menu mb-16 sm:mb-0 shadow-2xl bg-gradient-to-r from-blue-500 to-blue-700">
+        <div className="p-6 mega-menu mb-16 sm:mb-0 shadow-2xl bg-gradient-to-r from-blue-700 to-blue-900">
             <div className="grid grid-cols-4 max-w-7xl m-auto gap-6">
                 {/* Title Section */}
                 <div className="col-span-1">
                     <h2 className="font-bold text-4xl flex pb-4 text-white">{title}</h2>
-                    <p className="text-lg text-white/80">{description}</p>
+                    <p className="text-lg text-blue-50">{description}</p>
                     {shopType && (
                         <a
                             href={`/shop?type=${shopType}`}
@@ -64,7 +64,7 @@ export const MegaMenu: FunctionComponent<MegaMenuProps> = ({
                             {section.items.map((item) => (
                                 <li key={item.href}>
                                     <a
-                                        className="text-white/80 hover:text-white hover:underline text-base transition-all duration-200 inline-block"
+                                        className="text-blue-50 hover:text-white hover:underline text-base transition-all duration-200 inline-block"
                                         href={item.href}
                                     >
                                         {item.label}

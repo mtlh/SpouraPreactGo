@@ -7,7 +7,7 @@ export function Privacy() {
                         <h1 className="text-4xl md:text-5xl font-bold text-base-content mb-8">Privacy Policy</h1>
 
                         <div className="prose prose-lg max-w-none text-base-content/80">
-                            <p className="text-base-content/60 mb-8">Last updated: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                            <p className="text-base-content/70 mb-8">Last updated: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
 
                             <section className="mb-8">
                                 <h2 className="text-2xl font-bold text-base-content mb-4">1. Introduction</h2>

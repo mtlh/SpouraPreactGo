@@ -55,6 +55,17 @@ export const aboutHero = {
 	height: 504,
 };
 
+/**
+ * Local hero art per brand slug. The API ships hot-linked logos (wikimedia, vecteezy,
+ * icon-icons) which set third-party cookies and are slow; these files are ours.
+ */
+export const brandHeroes: Record<string, string> = {
+	nike: brandNike,
+	adidas: brandAdidas,
+	puma: brandPuma,
+	'under-armour': brandUnderArmour,
+};
+
 export {
 	brandsImg,
 	profileBanner,

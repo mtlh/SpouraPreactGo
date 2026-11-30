@@ -152,7 +152,7 @@ export default function Profile({user, setuser}: UserProp) {
                       <h1 className="text-2xl md:text-4xl font-bold text-base-content">
                         Hi {user.Nickname}!
                       </h1>
-                      <p className="text-base-content/60">{user.Email}</p>
+                      <p className="text-base-content/70">{user.Email}</p>
                     </div>
                   </div>
                   <button onClick={HandleLogout} className="btn btn-outline btn-error">
@@ -175,7 +175,7 @@ export default function Profile({user, setuser}: UserProp) {
                         </svg>
                       </div>
                       <div>
-                        <p className="text-sm text-base-content/60">Orders</p>
+                        <p className="text-sm text-base-content/70">Orders</p>
                         <p className="text-2xl font-bold">{order.length}</p>
                       </div>
                     </div>
@@ -190,7 +190,7 @@ export default function Profile({user, setuser}: UserProp) {
                         </svg>
                       </div>
                       <div>
-                        <p className="text-sm text-base-content/60">Favourites</p>
+                        <p className="text-sm text-base-content/70">Favourites</p>
                         <p className="text-2xl font-bold">{user.Favourites?.length || 0}</p>
                       </div>
                     </div>
@@ -205,7 +205,7 @@ export default function Profile({user, setuser}: UserProp) {
                         </svg>
                       </div>
                       <div>
-                        <p className="text-sm text-base-content/60">Cart Items</p>
+                        <p className="text-sm text-base-content/70">Cart Items</p>
                         <p className="text-2xl font-bold">{user.Cart?.length || 0}</p>
                       </div>
                     </div>
@@ -256,7 +256,7 @@ export default function Profile({user, setuser}: UserProp) {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                       </svg>
                       <h3 className="text-xl font-semibold mt-4">No Orders Yet</h3>
-                      <p className="text-base-content/60 mt-2">Start shopping to see your orders here!</p>
+                      <p className="text-base-content/70 mt-2">Start shopping to see your orders here!</p>
                       <div className="mt-6">
                         <a href="/shop" className="btn btn-primary">Browse Shop</a>
                       </div>
@@ -276,7 +276,7 @@ export default function Profile({user, setuser}: UserProp) {
                   <h2 className="card-title justify-center text-2xl font-bold text-base-content">
                     {isLogin ? "Welcome Back!" : "Create Account"}
                   </h2>
-                  <p className="text-center text-base-content/60 mb-6">
+                  <p className="text-center text-base-content/70 mb-6">
                     {isLogin ? "Log in to access your account" : "Sign up to get started"}
                   </p>
 

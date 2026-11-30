@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import ProductReusable from "../../components/Product";
 import { ProductGridSkeleton, ErrorFallback } from "../../components/Skeleton";
 import { API_ENDPOINTS } from "../../utils/api";
+import { brandHeroes } from "../../utils/images";
 
 export function Brand () {
 	const [brandData, setbrandData] = useState(null);
@@ -52,7 +53,7 @@ export function Brand () {
                 {/* Hero Banner */}
                 <div className="relative overflow-hidden">
                     {/* Background Pattern */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-700">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-700 via-blue-700 to-blue-900">
                         <div className="absolute inset-0 opacity-20">
                             <div className="absolute top-0 left-0 w-40 h-40 bg-white rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
                             <div className="absolute bottom-0 right-0 w-60 h-60 bg-white rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
@@ -66,13 +67,13 @@ export function Brand () {
                                 <div className="relative">
                                     <div className="absolute inset-0 bg-white/20 rounded-2xl blur-xl transform rotate-3"></div>
                                     <img
-                                        src={brandData.imgurl}
-                                        alt={`${brandData.name} Logo`}
+                                        src={brandHeroes[urlslug] || brandData.imgurl}
+                                        alt={`${brandData.name} shoes`}
                                         width={224}
                                         height={224}
                                         loading="eager"
                                         decoding="async"
-                                        className="relative w-40 h-40 md:w-56 md:h-56 object-contain rounded-2xl shadow-2xl bg-white p-6"
+                                        className="relative w-40 h-40 md:w-56 md:h-56 object-cover rounded-2xl shadow-2xl bg-white p-2"
                                     />
                                 </div>
                             </div>
@@ -87,7 +88,7 @@ export function Brand () {
                                 </div>
                                 <h1 className="text-5xl md:text-7xl font-bold text-white mb-4">{brandData.name}</h1>
                                 {brandData.description && (
-                                    <p className="text-lg text-blue-100 max-w-xl mb-6">{brandData.description}</p>
+                                    <p className="text-lg text-blue-50 max-w-xl mb-6">{brandData.description}</p>
                                 )}
                                 <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
                                     <span className="bg-white text-blue-600 px-6 py-3 rounded-xl font-bold text-lg shadow-lg">
@@ -110,7 +111,7 @@ export function Brand () {
                         <div className="flex items-center justify-between mb-8">
                             <div>
                                 <h2 className="text-3xl font-bold text-base-content">Collections</h2>
-                                <p className="text-base-content/60 mt-1">Explore our collections</p>
+                                <p className="text-base-content/70 mt-1">Explore our collections</p>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -151,7 +152,7 @@ export function Brand () {
                     <div className="flex items-center justify-between mb-8">
                         <div>
                             <h2 className="text-3xl font-bold text-base-content">All Products</h2>
-                            <p className="text-base-content/60 mt-1">Browse our selection</p>
+                            <p className="text-base-content/70 mt-1">Browse our selection</p>
                         </div>
                     </div>
 
@@ -167,8 +168,8 @@ export function Brand () {
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 mx-auto text-base-content/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                 </svg>
-                                <h3 className="text-xl font-semibold mt-4">No Products Available</h3>
-                                <p className="text-base-content/60">Check back later for new arrivals from {brandData.name}.</p>
+                                <h2 className="text-xl font-semibold mt-4">No Products Available</h2>
+                                <p className="text-base-content/70">Check back later for new arrivals from {brandData.name}.</p>
                                 <div className="card-actions justify-center mt-6">
                                     <a href="/shop" className="btn btn-primary">Browse All Products</a>
                                 </div>

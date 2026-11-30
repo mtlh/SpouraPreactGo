@@ -113,25 +113,25 @@ export function Home() {
 				<a href="/brand/nike">
 					<div class="card-zoom h-[500px]">
 						<img class="card-zoom-image object-cover" src={brandNike} alt="" width={520} height={520} loading="lazy" decoding="async" />
-						<h1 class="card-zoom-text">NIKE</h1>
+						<h2 class="card-zoom-text">NIKE</h2>
 					</div>
 				</a>
 				<a href="/brand/adidas">
 					<div class="card-zoom h-[500px]">
 						<img class="card-zoom-image object-cover" src={brandAdidas} alt="" width={520} height={520} loading="lazy" decoding="async" />
-						<h1 class="card-zoom-text">ADIDAS</h1>
+						<h2 class="card-zoom-text">ADIDAS</h2>
 					</div>
 				</a>
 				<a href="/brand/puma">
 					<div class="card-zoom h-[500px]">
 						<img class="card-zoom-image object-cover" src={brandPuma} alt="" width={520} height={520} loading="lazy" decoding="async" />
-						<h1 class="card-zoom-text">PUMA</h1>
+						<h2 class="card-zoom-text">PUMA</h2>
 					</div>
 				</a>
 				<a href="/brand/under-armour">
 					<div class="card-zoom h-[500px]">
 						<img class="card-zoom-image object-cover" src={brandUnderArmour} alt="" width={520} height={520} loading="lazy" decoding="async" />
-						<h1 class="card-zoom-text">UNDER ARMOUR</h1>
+						<h2 class="card-zoom-text">UNDER ARMOUR</h2>
 					</div>
 				</a>
 			</div>
