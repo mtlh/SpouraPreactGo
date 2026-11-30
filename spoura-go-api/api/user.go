@@ -15,7 +15,6 @@ import (
 
 // Process session key if given, return user object
 func UserHandler(w http.ResponseWriter, r *http.Request) {
-	log.Print("UserHandler")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "POST")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
@@ -53,7 +52,6 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusOK)
 		return
 	}
-	log.Print(session)
 
 	if email == "" || password == "" {
 		http.Error(w, "Email or password not given", http.StatusBadRequest)
@@ -80,7 +78,6 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 
 func OrderHandler(w http.ResponseWriter, r *http.Request, session string) {
 	db := db.InitDB()
-	defer db.Close()
 
 	rows, err := db.Query("SELECT User.id FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", session)
 	if err != nil {
@@ -114,6 +111,8 @@ func OrderHandler(w http.ResponseWriter, r *http.Request, session string) {
 		orders = append(orders, order)
 	}
 
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(orders)
 }
@@ -127,7 +126,6 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 
 	// Get linked user from session and update email/password
 	db := db.InitDB()
-	defer db.Close()
 
 	rows, err := db.Query("SELECT User.id FROM User WHERE email = ?", email)
 	if err != nil {
@@ -168,13 +166,14 @@ func SignupHandler(w http.ResponseWriter, r *http.Request, email string, passwor
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	log.Print(user.ID)
 	// log.Print(email)
 	// log.Print(newPass)
 
 	nickname := strings.Split(email, "@")[0]
 
 	db.Exec("UPDATE User SET email = ?, nickname = ?, password = ? WHERE id = ?", email, nickname, newPass, user.ID)
+
+	funcs.SetPrivateNoStore(w)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Signed up."))
@@ -189,7 +188,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
 	var user types.User
 	for rows.Next() {
@@ -204,10 +202,11 @@ func LoginHandler(w http.ResponseWriter, r *http.Request, email string, password
 		return
 	}
 
-	log.Print(user.ID)
 
 	// Update session with user id
 	db.Exec("UPDATE Session SET userid = ? WHERE key = ?", user.ID, session)
+
+	funcs.SetPrivateNoStore(w)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Logged in."))
@@ -217,7 +216,8 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request, session string) {
 	// Check password and email
 	db := db.InitDB()
 	db.Exec("UPDATE Session SET userid = ? WHERE key = ?", nil, session)
-	defer db.Close()
+
+	funcs.SetPrivateNoStore(w)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Logged out."))

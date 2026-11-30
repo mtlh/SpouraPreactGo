@@ -13,7 +13,6 @@ import (
 
 func BrandHandler(w http.ResponseWriter, r *http.Request, brandSlug string) {
 	db := db.InitDB()
-	defer db.Close()
 
 	productChan := make(chan []types.Product)
 	collectionChan := make(chan []types.BrandCollection)
@@ -63,6 +62,8 @@ func BrandHandler(w http.ResponseWriter, r *http.Request, brandSlug string) {
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPublicCache(w, 300)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }
@@ -98,7 +99,6 @@ func ProductHandler(w http.ResponseWriter, r *http.Request, urlslug string) {
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
 	var product types.Product
 	for rows.Next() {
@@ -127,6 +127,8 @@ func ProductHandler(w http.ResponseWriter, r *http.Request, urlslug string) {
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPublicCache(w, 300)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }
@@ -139,7 +141,6 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
 	var collection types.Collection
 	for rows.Next() {
@@ -194,6 +195,8 @@ func CollectionHandler(w http.ResponseWriter, r *http.Request, collectionSlug st
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPublicCache(w, 300)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }

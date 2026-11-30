@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"spoura/db"
 	"spoura/funcs"
@@ -35,7 +34,6 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusOK)
 		return
 	}
-	log.Print(keyString)
 
 	db := db.InitDB()
 	rows, err := db.Query("SELECT User.id, User.cart FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
@@ -61,7 +59,6 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Print(userID, cart)
 
 	for _, item := range cart {
 		_, err := db.Query("INSERT INTO `Order` (userid, producturlslug, quantity, size, date) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", userID, item.URLslug, item.Quantity, item.Size)
@@ -77,9 +74,10 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	defer db.Close()
 
 	w.Header().Set("Content-Type", "text/plain")
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Order logged and cart cleared."))
 }

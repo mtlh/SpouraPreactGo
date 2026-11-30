@@ -1,10 +1,8 @@
 package api
 
 import (
-	"database/sql"
 	"encoding/json"
 	"net/http"
-	"sort"
 	"spoura/db"
 	"spoura/funcs"
 	"spoura/types"
@@ -15,6 +13,12 @@ import (
 )
 
 // Return products according to query
+//
+// Filtering, sorting and pagination all happen in SQL. The previous version selected
+// every matching row (including the full description), sorted them in Go and then
+// sliced out one page, so the work — and the payload transferred from Turso — grew with
+// the size of the catalogue.
+const shopPageSize = 12
 
 func ShopHandler(w http.ResponseWriter, r *http.Request) {
 
@@ -27,32 +31,62 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 		query = "%" + funcs.CleanWithQueryString(parts[3]) + "%"
 	}
 
-	db := db.InitDB()
-	var rows *sql.Rows
-	var err error
+	where := "name LIKE ?"
+	args := []any{query}
 
 	typeString := r.URL.Query().Get("type")
-	if typeString == "all" || typeString == "" {
-		rows, err = db.Query("SELECT * FROM Product WHERE name LIKE ?", query, typeString)
-	} else {
-		rows, err = db.Query("SELECT * FROM Product WHERE name LIKE ? AND type = ?", query, typeString)
+	if typeString != "all" && typeString != "" {
+		where += " AND type = ?"
+		args = append(args, typeString)
 	}
 
+	// Stable default ordering: OFFSET pagination needs a deterministic row order, and
+	// urlslug doubles as a tiebreaker for equal prices.
+	order := " ORDER BY urlslug"
+	switch r.URL.Query().Get("sort") {
+	case "lowHigh":
+		order = " ORDER BY price ASC, urlslug"
+	case "highLow":
+		order = " ORDER BY price DESC, urlslug"
+	}
+
+	page := 1
+	if pageString := r.URL.Query().Get("page"); pageString != "" {
+		parsed, err := strconv.Atoi(pageString)
+		if err != nil || parsed < 1 {
+			page = 1
+		} else {
+			page = parsed
+		}
+	}
+
+	db := db.InitDB()
+
+	var resultCount int
+	if err := db.QueryRow("SELECT COUNT(*) FROM Product WHERE "+where, args...).Scan(&resultCount); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	pageArgs := append(args[:len(args):len(args)], shopPageSize, (page-1)*shopPageSize)
+	rows, err := db.Query(
+		"SELECT imgurl, name, price, urlslug, brand, collection, type FROM Product WHERE "+where+order+" LIMIT ? OFFSET ?",
+		pageArgs...,
+	)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
-	defer db.Close()
 
-	var products []types.Product
+	products := []types.Product{}
 	for rows.Next() {
 		var product types.Product
 		if err := rows.Scan(
 			&product.ImgURL, &product.Name,
 			&product.Price, &product.URLSlug,
 			&product.Brand, &product.Collection,
-			&product.Type, &product.Description); err != nil {
+			&product.Type); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -63,28 +97,6 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	sortString := r.URL.Query().Get("sort")
-	if sortString == "lowHigh" {
-		sort.Slice(products, func(i, j int) bool {
-			return products[i].Price < products[j].Price
-		})
-	} else if sortString == "highLow" {
-		sort.Slice(products, func(i, j int) bool {
-			return products[i].Price > products[j].Price
-		})
-	}
-
-	page := 1
-	pageString := r.URL.Query().Get("page")
-	if pageString != "" {
-		page, err = strconv.Atoi(pageString)
-		if err != nil || page < 1 {
-			page = 1
-		}
-	}
-	resultCount := len(products)
-	products = funcs.PaginateProducts(products, page)
 
 	data := map[string]interface{}{
 		"products":    products,
@@ -102,11 +114,7 @@ func ShopHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPublicCache(w, 60)
 	w.WriteHeader(http.StatusOK)
-
-	if len(jsonData) == 4 {
-		w.Write([]byte("[]"))
-	} else {
-		w.Write(jsonData)
-	}
+	w.Write(jsonData)
 }

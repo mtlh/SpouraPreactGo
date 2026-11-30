@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"spoura/db"
 	"spoura/funcs"
@@ -27,7 +26,6 @@ func FavouriteHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Print(keyString)
 	if keyString[len(keyString)-1] != '=' {
 		keyString += "="
 	}
@@ -108,9 +106,10 @@ func FavouriteHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	defer db.Close()
 
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }

@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"os"
 	"spoura/db"
@@ -24,7 +23,6 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Print(keyString)
 	if keyString[len(keyString)-1] != '=' {
 		keyString += "="
 	}
@@ -35,7 +33,6 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	db := db.InitDB()
-	defer db.Close()
 	rows, err := db.Query("SELECT User.id, User.cart FROM Session JOIN User ON Session.userid = User.id WHERE Session.key = ?", keyString)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -95,6 +92,8 @@ func PaymentIntentHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Methods", "GET")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
+	funcs.SetPrivateNoStore(w)
+
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonResponse)
 }
