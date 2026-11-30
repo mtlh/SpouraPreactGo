@@ -3,7 +3,7 @@ import { UserProp } from "../../components/types";
 import { TargetedEvent } from "preact/compat";
 import { getCookiesWithValue } from "../../components/Auth";
 import { API_ENDPOINTS } from "../../utils/api";
-import brand from "../../assets/banner-right-image.png";
+import { profileBanner } from "../../utils/images";
 
 export default function Profile({user, setuser}: UserProp) {
 
@@ -270,7 +270,7 @@ export default function Profile({user, setuser}: UserProp) {
               {/* Login/Signup Card */}
               <div className="card bg-base-100 shadow-2xl max-w-md mx-auto">
                 <figure className="px-10 pt-10">
-                  <img src={brand} alt="Spoura Logo" className="w-48" />
+                  <img src={profileBanner} alt="Spoura Logo" className="w-48" width={384} height={256} decoding="async" />
                 </figure>
                 <div className="card-body">
                   <h2 className="card-title justify-center text-2xl font-bold text-base-content">

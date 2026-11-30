@@ -2,7 +2,8 @@
 <html lang="en" data-theme="light">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.png" type="image/png" sizes="128x128" />
+		<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light" />
 		<title>Spoura</title>
@@ -125,14 +126,36 @@
 		<div id="boot" aria-hidden="true">
 			<header id="boot-header"><a href="/" tabindex="-1">SPOURA</a></header>
 			<section id="boot-hero">
-				<img
-					src="/src/assets/home_banner.jpg"
-					alt=""
-					width="1920"
-					height="1280"
-					fetchpriority="high"
-					decoding="async"
-				/>
+				<picture>
+					<source
+						type="image/avif"
+						srcset="
+							/src/assets/generated/hero-640.avif 640w,
+							/src/assets/generated/hero-960.avif 960w,
+							/src/assets/generated/hero-1280.avif 1280w,
+							/src/assets/generated/hero-1920.avif 1920w
+						"
+						sizes="100vw"
+					/>
+					<source
+						type="image/webp"
+						srcset="
+							/src/assets/generated/hero-640.webp 640w,
+							/src/assets/generated/hero-960.webp 960w,
+							/src/assets/generated/hero-1280.webp 1280w,
+							/src/assets/generated/hero-1920.webp 1920w
+						"
+						sizes="100vw"
+					/>
+					<img
+						src="/src/assets/generated/hero-960.jpg"
+						alt=""
+						width="1920"
+						height="1280"
+						fetchpriority="high"
+						decoding="async"
+					/>
+				</picture>
 				<div id="boot-hero-card">
 					<div>
 						<h1>Welcome to <strong>SPOURA</strong></h1>

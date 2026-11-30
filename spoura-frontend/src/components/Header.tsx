@@ -212,7 +212,7 @@ export function Header({user, setUser, loading}) {
 									{user.Favourites.map(product => (
 										<div class="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
 											<a href={"/product/" + (product.URLSlug || product.urlslug)} class="flex-shrink-0">
-												<img src={product.ImgURL || product.imgurl} alt={product.Name || product.name} class="w-16 h-16 object-cover rounded-lg" />
+												<img src={product.ImgURL || product.imgurl} alt={product.Name || product.name} width={64} height={64} loading="lazy" decoding="async" class="w-16 h-16 object-cover rounded-lg" />
 											</a>
 											<div class="flex-1 min-w-0">
 												<a href={"/product/" + (product.URLSlug || product.urlslug)} class="block">
@@ -267,7 +267,7 @@ export function Header({user, setUser, loading}) {
 										{user.Cart.map(product => (
 											<div class="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
 												<a href={"/product/" + product.urlslug} class="flex-shrink-0">
-													<img src={product.imgurl} alt={product.name} class="w-16 h-16 object-cover rounded-lg" />
+													<img src={product.imgurl} alt={product.name} width={64} height={64} loading="lazy" decoding="async" class="w-16 h-16 object-cover rounded-lg" />
 												</a>
 												<div class="flex-1 min-w-0">
 													<a href={"/product/" + product.urlslug} class="block">
