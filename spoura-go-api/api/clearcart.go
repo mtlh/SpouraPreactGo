@@ -206,19 +206,31 @@ func ClearCartHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Clear the cart only if it is still the exact snapshot that was paid for.
+	// A concurrent cart edit must not be silently discarded.
+	resetResult, err := tx.Exec("UPDATE User SET cart = '[]' WHERE id = ? AND cart = ?", userID, cartJSON)
+	if err != nil {
+		log.Print("clearcart: cart reset failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	reset, err := resetResult.RowsAffected()
+	if err != nil {
+		log.Print("clearcart: cart reset rows affected failed:", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	if reset == 0 {
+		http.Error(w, "Cart changed during checkout. No order was recorded.", http.StatusPreconditionFailed)
+		return
+	}
+
 	for _, item := range cart {
 		if _, err := tx.Exec("INSERT INTO `Order` (userid, producturlslug, quantity, size, date) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", userID, item.URLslug, item.Quantity, item.Size); err != nil {
 			log.Print("clearcart: order insert failed:", err)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
-	}
-
-	// cart is a JSON array, so it must be reset to an empty array and not an object.
-	if _, err := tx.Exec("UPDATE User SET cart = '[]' WHERE id = ?", userID); err != nil {
-		log.Print("clearcart: cart reset failed:", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
 	}
 
 	if err := tx.Commit(); err != nil {
