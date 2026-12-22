@@ -1,81 +1,28 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for agents working in this repository.
 
-## Project Overview
+Spoura is a shoe ecommerce app with cart, favorites, authentication and payments, split into two Vercel-deployed parts:
 
-Spoura is a fully-featured ecommerce application for shoes with cart, favorites, authentication, and payment processing. The project consists of two main parts:
+- **`spoura-frontend/`** — Preact + TypeScript + TailwindCSS + DaisyUI, built with Vite and `preact-iso` routing (`src/index.tsx`). Pages live in `src/pages/`, components in `src/components/`; API calls target `/api/*`.
+- **`spoura-go-api/`** — Go Vercel serverless functions (each `api/*.go` is a function; routes are in `vercel.json` rewrites), Turso/libSQL (`db/connect.go`), shared types in `types/`, helpers in `funcs/`, integration tests in `test/` against a Turso test database. Tables: Product, User, CartItem, FavouriteItem, Order.
 
-- **spoura-frontend**: Preact + TypeScript + TailwindCSS frontend
-- **spoura-go-api**: Go backend deployed as Vercel Serverless Functions
+## Commands
 
-## Development Commands
-
-### Frontend (spoura-frontend)
 ```bash
+# Frontend
 cd spoura-frontend
-npm install          # Install dependencies
-npm run dev         # Start development server
-npm run build       # Production build
-npm run preview     # Preview production build
-```
+npm install
+npm run dev      # dev server
+npm run build    # production build
+npm run preview  # preview production build
 
-### Backend (spoura-go-api)
-```bash
+# Backend
 cd spoura-go-api
-go test ./test/...  # Run all tests
-go test -v ./test/featured_test.go  # Run specific test file
+go test ./test/...                     # all tests
+go test -v ./test/featured_test.go     # one test file
 ```
 
-## Environment Variables
+## Environment
 
-### Frontend (.env)
-Uses Vite - API endpoints configured in code pointing to `/api/*`
-
-### Backend (.env) - Required for local development
-```
-TURSO_DATABASE_URL='libsql://yourenv.turso.io?authToken='
-TURSO_AUTH_TOKEN='yourtoken'
-SESSION_KEY='randomkey'
-```
-
-## Architecture
-
-### Frontend (Preact + TypeScript)
-- **Routing**: `preact-iso` Router in `src/index.tsx`
-- **Pages**: Located in `src/pages/` - Home, Shop, Product, Cart, Checkout, Payment, Profile, Collection, Brand, About, Contact
-- **Components**: Located in `src/components/` - Header, Footer, Auth, CartAction, FavouriteToggle, Product, LoadingSpinner
-- **Styling**: TailwindCSS + DaisyUI (see `tailwind.config.js`)
-- **Build**: Vite with `@preact/preset-vite`
-
-### Backend (Go + Vercel Serverless)
-- **API Functions**: Each file in `api/` is a Vercel serverless function
-- **Database**: Turso (libSQL) - connection in `db/connect.go`
-- **API Routes**: Defined in `vercel.json` rewrites:
-  - `/api/product/*` → `api/product.go`
-  - `/api/brand/*` → `api/product.go`
-  - `/api/collection/*` → `api/product.go`
-  - `/api/type/*` → `api/type.go`
-  - `/api/session/*` → `api/session.go`
-  - `/api/favourite/*` → `api/favourite.go`
-  - `/api/cart/*` → `api/cart.go`
-  - `/api/shop/*` → `api/shop.go`
-  - `/api/featured/*` → `api/featured.go`
-  - `/api/user/*` → `api/user.go`
-  - `/api/paymentintent/*` → `api/paymentintent.go`
-  - `/api/clearcart/*` → `api/clearcart.go`
-
-- **Types**: Go structs in `types/` - Product, User, CartItem, FavouriteItem, Order, Brand, Collection
-- **Utilities**: Helper functions in `funcs/` - encrypt, cleanInput, brandHandler, paginate
-- **Tests**: Integration tests in `test/` - uses Turso test database
-
-### Database Schema
-Tables: Product, User, CartItem, FavouriteItem, Order
-
-## Deployment
-
-Both frontend and backend deploy to Vercel:
-- Frontend: `spoura-frontend/vercel.json`
-- Backend: `spoura-go-api/vercel.json`
-
-Demo: https://spoura-frontend.vercel.app/
+Local `.env` files are required and never committed. Backend vars: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_KEY`. Both parts deploy to Vercel via their own `vercel.json`; demo: https://spoura-frontend.vercel.app/
